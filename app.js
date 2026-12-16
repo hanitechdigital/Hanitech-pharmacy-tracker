@@ -16,7 +16,73 @@ const auth = getAuth(app);
 const db = getFirestore(app); 
 
 let allMedicines = [], allCategories = [], allSubcategories = {}, allExpCategories = [], allBranches = [], allCustomers = [], allSales = [], allQuickSales = [], allExpenses = [], allFixed = [], allCreditPayments = [], cart = [];
-let currentUserPharmacyId = null, currentUserRole = 'employee', currentUserBranch = 'all', currentBizType = 'retail', allowedBizType = 'retail', lowStockThreshold = 10;
+let currentUserPharmacyId = null, currentUserRole = 'employee', currentUserBranch = 'all', activeBranch = 'all', currentBizType = 'retail', allowedBizType = 'retail', lowStockThreshold = 10;
+let lastImportBatchId = localStorage.getItem('hanitech_last_import_batch') || '';
+
+function getSelectedBranch() {
+    if (currentUserBranch && currentUserBranch !== 'all') return currentUserBranch;
+    const switcher = document.getElementById('globalBranchSwitcher');
+    return (switcher && switcher.value) ? switcher.value : (activeBranch || 'all');
+}
+
+function requireSpecificBranch(actionLabel = 'ይህን ተግባር ለመመዝገብ') {
+    const branch = getSelectedBranch();
+    if (!branch || branch === 'all') {
+        alert(`⚠️ ${actionLabel} እባክህ መጀመሪያ ከላይ ካለው Branch Switcher ውስጥ የተወሰነ ቅርንጫፍ ምረጥ!`);
+        const switcher = document.getElementById('globalBranchSwitcher');
+        if (switcher) {
+            switcher.focus();
+            switcher.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return null;
+    }
+    return branch;
+}
+
+window.onGlobalBranchChange = function(branchVal) {
+    if (currentUserBranch && currentUserBranch !== 'all') {
+        activeBranch = currentUserBranch;
+    } else {
+        activeBranch = branchVal || 'all';
+    }
+    try { localStorage.setItem('hanitech_active_branch', activeBranch); } catch (e) {}
+
+    const badge = document.getElementById('globalBranchStatusBadge');
+    if (badge) {
+        if (activeBranch === 'all') {
+            badge.innerText = '🌍 Viewing All Branches';
+            badge.style.background = '#fef3c7';
+            badge.style.color = '#b45309';
+        } else {
+            badge.innerText = `🏢 Active: ${activeBranch}`;
+            badge.style.background = 'rgba(16, 185, 129, 0.14)';
+            badge.style.color = '#059669';
+        }
+    }
+
+    // Clear POS cart if switching to a different specific branch so items from another branch aren't mixed
+    if (cart.length > 0 && activeBranch !== 'all' && cart.some(c => c.branch && c.branch !== activeBranch)) {
+        cart = [];
+        renderCart();
+    }
+
+    medPage = 1; invPage = 1; posPage = 1; salesHistPage = 1; dailyPage = 1; monthlyPage = 1; expPage = 1; lowPage = 1; purchaseHistPage = 1; reorderPage = 1;
+
+    renderMedList();
+    loadInventory();
+    renderSellProducts();
+    renderSalesHistory();
+    renderAllExpensesList();
+    loadDailyReport();
+    loadMonthlyReport();
+    loadDashboard();
+    renderUnpaidCredits();
+    populateAdjustMedSelect();
+    populateTransferMedSelect();
+    if (document.getElementById('sub4_4')?.classList.contains('active')) renderPurchaseHistory();
+    if (document.getElementById('sub4_5')?.classList.contains('active')) renderAutoReorder();
+    updateAlertBadgeCount();
+};
 let dailyChartInstance = null, expensePieChartInstance = null;
 let currentCategoryFilter = 'all';
 
@@ -343,8 +409,14 @@ async function loadUserHeader(user) {
         currentUserPharmacyId = userData.pharmacyId;
         currentUserRole = (userData.role || 'employee').toString().toLowerCase().trim(); 
         
-        const userViewAll = userData.viewAllBranches === true;
+        const userViewAll = userData.viewAllBranches === true || currentUserRole === 'owner';
         currentUserBranch = userViewAll ? 'all' : (userData.branch || 'all');
+        if (currentUserBranch !== 'all') {
+            activeBranch = currentUserBranch;
+        } else {
+            const savedBranch = localStorage.getItem('hanitech_active_branch');
+            activeBranch = savedBranch || 'all';
+        }
 
         const userEmail = userData.email || user.email || '';
         document.getElementById('hdrUserEmail').innerText = userEmail;
@@ -450,19 +522,19 @@ async function loadUserHeader(user) {
             }
         }
 
-        if (currentUserBranch !== 'all') {
-            const branchSelects = ['sellBranch', 'expBranch', 'quickBranch', 'dailyReportBranch', 'monthlyReportBranch', 'filterBranchInv', 'medBranch', 'dashBranchFilter', 'repBranchFilter', 'filterBranchSalesHistory', 'fixBranch', 'filterBranchAlert', 'adjustBranch', 'filterBranchCredit', 'creditBranchSelect', 'quickBulkBranch', 'listFilterBranch', 'transferFromBranch', 'transferToBranch', 'filterBranchMed'];
-            setTimeout(() => {
-                branchSelects.forEach(id => {
-                    const sel = document.getElementById(id);
-                    if (sel) {
-                        sel.value = currentUserBranch;
-                        sel.disabled = true;
-                        sel.style.opacity = '0.7';
-                        sel.style.cursor = 'not-allowed';
-                    }
-                });
-            }, 1000);
+        const switcher = document.getElementById('globalBranchSwitcher');
+        if (switcher) {
+            if (currentUserBranch !== 'all') {
+                switcher.innerHTML = `<option value="${currentUserBranch}">${currentUserBranch}</option>`;
+                switcher.value = currentUserBranch;
+                switcher.disabled = true;
+                switcher.style.opacity = '0.85';
+                switcher.style.cursor = 'not-allowed';
+            } else {
+                switcher.disabled = false;
+                switcher.style.opacity = '1';
+                switcher.style.cursor = 'pointer';
+            }
         }
 
         await applyPermissionsToUI();
@@ -579,7 +651,7 @@ onAuthStateChanged(auth, async (user) => {
     else { 
         document.getElementById('loginScreen').classList.remove('hidden'); 
         document.getElementById('mainApp').classList.remove('show'); 
-        currentUserPharmacyId = null; currentUserRole = 'employee'; currentUserBranch = 'all';
+        currentUserPharmacyId = null; currentUserRole = 'employee'; currentUserBranch = 'all'; activeBranch = 'all';
         const loginBtn = document.querySelector('.btn-login');
         if (loginBtn) { loginBtn.innerText = 'Sign In'; loginBtn.disabled = false; }
         document.getElementById('email').value = '';
@@ -614,9 +686,11 @@ async function loadAllData() {
 
 function updateAlertBadgeCount() {
     if (!allMedicines) return;
+    const branchFilter = getSelectedBranch();
     let count = 0;
     const today = new Date();
     allMedicines.forEach(m => {
+        if (branchFilter !== 'all' && m.branch !== branchFilter) return;
         if (m.quantity <= lowStockThreshold) count++;
         if (m.expiry && m.expiry !== '-') {
             const diffDays = Math.ceil((new Date(m.expiry) - today) / (1000 * 60 * 60 * 24));
@@ -636,11 +710,13 @@ function updateAlertBadgeCount() {
 
 window.checkSystemAlerts = function() {
     if (!allMedicines || allMedicines.length === 0) return; 
+    const branchFilter = getSelectedBranch();
     let lowStockAlerts = [];
     let expiryAlerts = [];
     const today = new Date();
     const thresholdDays = 30; 
     allMedicines.forEach(m => {
+        if (branchFilter !== 'all' && m.branch !== branchFilter) return;
         if (m.quantity <= lowStockThreshold && m.quantity > 0) {
             lowStockAlerts.push(`📦 <b>${m.name}</b> (Batch: ${m.batch || '-'}) - የቀረው ብዛት: <span style="color:#ef4444; font-weight:bold;">${m.quantity}</span>`);
         } else if (m.quantity === 0) {
@@ -1442,9 +1518,59 @@ async function loadBranches() {
     try {
         const snap = await getDocs(query(collection(db, 'branches'), where('pharmacyId', '==', currentUserPharmacyId)));
         allBranches = []; 
-        const selects = ['sellBranch', 'expBranch', 'quickBranch', 'dailyReportBranch', 'monthlyReportBranch', 'filterBranchInv', 'medBranch', 'dashBranchFilter', 'repBranchFilter', 'filterBranchSalesHistory', 'fixBranch', 'filterBranchAlert', 'adjustBranch', 'filterBranchCredit', 'creditBranchSelect', 'quickBulkBranch', 'listFilterBranch', 'transferFromBranch', 'transferToBranch', 'filterBranchMed', 'empBranch'];
-        selects.forEach(id => { const sel = document.getElementById(id); if (sel) sel.innerHTML = '<option value="all">All Branches</option>'; });
-        snap.forEach(doc => { const bName = doc.data().name; allBranches.push(bName); selects.forEach(id => { const sel = document.getElementById(id); if (sel) sel.innerHTML += `<option value="${bName}">${bName}</option>`; }); });
+        snap.forEach(doc => {
+            const bName = (doc.data().name || '').trim();
+            if (bName && !allBranches.includes(bName)) allBranches.push(bName);
+        });
+        // Also ensure branches existing in medicines are available
+        allMedicines.forEach(m => {
+            const mb = (m.branch || '').trim();
+            if (mb && mb !== 'all' && !allBranches.includes(mb)) allBranches.push(mb);
+        });
+
+        const switcher = document.getElementById('globalBranchSwitcher');
+        if (switcher) {
+            if (currentUserBranch && currentUserBranch !== 'all') {
+                switcher.innerHTML = `<option value="${currentUserBranch}">${currentUserBranch}</option>`;
+                switcher.value = currentUserBranch;
+                switcher.disabled = true;
+                activeBranch = currentUserBranch;
+            } else {
+                const prevVal = activeBranch || switcher.value || 'all';
+                switcher.innerHTML = '<option value="all">All Branches</option>' + allBranches.map(b => `<option value="${b}">${b}</option>`).join('');
+                switcher.value = (prevVal === 'all' || allBranches.includes(prevVal)) ? prevVal : 'all';
+                activeBranch = switcher.value;
+                switcher.disabled = false;
+            }
+            const badge = document.getElementById('globalBranchStatusBadge');
+            if (badge) {
+                if (activeBranch === 'all') {
+                    badge.innerText = '🌍 Viewing All Branches';
+                    badge.style.background = '#fef3c7';
+                    badge.style.color = '#b45309';
+                } else {
+                    badge.innerText = `🏢 Active: ${activeBranch}`;
+                    badge.style.background = 'rgba(16, 185, 129, 0.14)';
+                    badge.style.color = '#059669';
+                }
+            }
+        }
+
+        const otherSelects = ['transferFromBranch', 'transferToBranch', 'empBranch'];
+        otherSelects.forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = (id === 'empBranch' ? '<option value="">-- Select Branch --</option>' : '<option value="all">All Branches</option>') +
+                allBranches.map(b => `<option value="${b}">${b}</option>`).join('');
+            if (prev && allBranches.includes(prev)) sel.value = prev;
+        });
+
+        const undoBtn = document.getElementById('btnUndoLastImport');
+        if (undoBtn) {
+            undoBtn.style.display = lastImportBatchId ? 'inline-block' : 'none';
+        }
+
         renderBranchList();
     } catch(e) { console.error(e); }
 } 
@@ -1505,7 +1631,7 @@ window.renderMedList = function() {
     const tableBody = document.getElementById('medTableBody'); if(!tableBody) return;
     const searchVal = (document.getElementById('searchMedList')?.value || '').toLowerCase();
     const filterType = document.getElementById('filterTypeMed')?.value || 'all';
-    const filterBranch = document.getElementById('filterBranchMed')?.value || 'all';
+    const filterBranch = getSelectedBranch();
     const rowsPerPage = parseInt(document.getElementById('medRowsPerPage')?.value) || 10;
 
     let filtered = allMedicines.filter(m => {
@@ -1567,8 +1693,13 @@ window.editMedicine = function(id) {
     document.getElementById('medType').value = med.type || 'medicine';
     onMedTypeChange();
 
-    const branchSel = document.getElementById('medBranch');
-    if (branchSel && med.branch) branchSel.value = med.branch;
+    if (med.branch && currentUserBranch === 'all' && getSelectedBranch() !== med.branch) {
+        const switcher = document.getElementById('globalBranchSwitcher');
+        if (switcher && Array.from(switcher.options).some(o => o.value === med.branch)) {
+            switcher.value = med.branch;
+            onGlobalBranchChange(med.branch);
+        }
+    }
 
     document.getElementById('medCategory').value = med.category || '';
     loadSubcategoriesForSelectedCategory();
@@ -1590,8 +1721,9 @@ window.editMedicine = function(id) {
 };
 
 window.addMedicine = async function() {
+    const branch = requireSpecificBranch('መድኃኒት ለመመዝገብ');
+    if (!branch) return;
     const type = document.getElementById('medType').value;
-    const branch = document.getElementById('medBranch').value;
     const category = document.getElementById('medCategory').value.trim();
     const subcategory = document.getElementById('medSubcategory').value.trim();
     const name = document.getElementById('medName').value.trim();
@@ -1690,6 +1822,7 @@ window.importCSV = function() {
     const fileInput = document.getElementById('csvFileInput');
     if (!fileInput.files.length) { alert('Please select an Excel (.xlsx/.xls) or CSV file first.'); return; }
     const file = fileInput.files[0];
+    const selectedGlobalBranch = getSelectedBranch();
     const reader = new FileReader();
 
     function normalizeType(rawType) {
@@ -1751,6 +1884,7 @@ window.importCSV = function() {
             if (rows.length < 2) { alert('File is empty or has no data rows.'); return; }
 
             const headers = rows[0].map(h => String(h || '').trim().toLowerCase().replace(/[_-]+/g, ' '));
+            const hasBranchHeader = headers.some(h => ['branch', 'branch name'].includes(h));
             const idxBranch   = findColIndex(headers, ['branch', 'branch name'], 0);
             const idxType     = findColIndex(headers, ['type', 'item type', 'product type'], 1);
             const idxCategory = findColIndex(headers, ['category', 'cat'], 2);
@@ -1763,17 +1897,33 @@ window.importCSV = function() {
             const idxPrice    = findColIndex(headers, ['price', 'sell price', 'selling price', 'sale price'], 9);
             const idxQty      = findColIndex(headers, ['qty', 'quantity', 'stock', 'count'], 10);
 
-            let successCount = 0;
+            if (selectedGlobalBranch === 'all' && !hasBranchHeader) {
+                alert('⚠️ አሁን "All Branches" ተመርጧል፤ በ Excel ፋይሉ ውስጥ ደግሞ የ "Branch" አምድ አልተገኘም!\nእባክህ ከላይ ካለው Branch Switcher ውስጥ ቅርንጫፍ ምረጥ ወይም በ Excel ፋይሉ ውስጥ Branch አምድ አካትት።');
+                return;
+            }
+
+            const validItems = [];
             let errorCount = 0;
-            let batch = writeBatch(db);
-            let batchCount = 0;
+            let missingRowBranchCount = 0;
 
             for (let i = 1; i < rows.length; i++) {
                 const row = rows[i];
                 const name = String(row[idxName] ?? '').trim();
                 if (!name) { errorCount++; continue; }
 
-                const branch = String(row[idxBranch] ?? '').trim() || 'Main';
+                const excelBranch = hasBranchHeader ? String(row[idxBranch] ?? '').trim() : '';
+                let branch = '';
+                if (selectedGlobalBranch !== 'all') {
+                    branch = selectedGlobalBranch;
+                } else {
+                    if (!excelBranch) {
+                        missingRowBranchCount++;
+                        errorCount++;
+                        continue;
+                    }
+                    branch = excelBranch;
+                }
+
                 const type = normalizeType(row[idxType]);
                 const category = String(row[idxCategory] ?? '').trim() || 'Uncategorized';
                 const subcategory = String(row[idxSubcat] ?? '').trim();
@@ -1787,37 +1937,53 @@ window.importCSV = function() {
 
                 if (price <= 0 || qty <= 0) { errorCount++; continue; }
 
-                try {
-                    const newDocRef = doc(collection(db, 'medicines'));
-                    batch.set(newDocRef, {
-                        branch: branch,
-                        type: type,
-                        category: category,
-                        subcategory: subcategory,
-                        name: name,
-                        batch: medBatch,
-                        expiry: medExpiry,
-                        supplier: medSupplier,
-                        cost: cost,
-                        price: price,
-                        quantity: qty,
-                        createdAt: serverTimestamp(),
-                        pharmacyId: currentUserPharmacyId
-                    });
-                    batchCount++;
-                    successCount++;
-                    if (batchCount === 450) {
-                        await batch.commit();
-                        batch = writeBatch(db);
-                        batchCount = 0;
-                    }
-                } catch (err) {
-                    errorCount++;
+                validItems.push({
+                    branch, type, category, subcategory, name,
+                    batch: medBatch, expiry: medExpiry, supplier: medSupplier,
+                    cost, price, quantity: qty
+                });
+            }
+
+            if (validItems.length === 0) {
+                alert(`⚠️ ምንም የሚገባ ትክክለኛ መረጃ አልተገኘም (Skipped: ${errorCount} rows).` + (missingRowBranchCount > 0 ? `\n(${missingRowBranchCount} ረድፎች Branch ስለሌላቸው ተዘለዋል)` : ''));
+                return;
+            }
+
+            const targetBranches = [...new Set(validItems.map(x => x.branch))];
+            const confirmMsg = `📋 የ Excel Import ማረጋገጫ፦\n• የሚገቡ ዕቃዎች: ${validItems.length}\n• ቅርንጫፍ (Branch): ${targetBranches.join(', ')}\n• የተዘለሉ (Skipped): ${errorCount}\n\nመቀጠል ትፈልጋለህ?`;
+            if (!confirm(confirmMsg)) return;
+
+            const importBatchId = 'imp_' + Date.now();
+            let successCount = 0;
+            let batch = writeBatch(db);
+            let batchCount = 0;
+
+            for (const item of validItems) {
+                const newDocRef = doc(collection(db, 'medicines'));
+                batch.set(newDocRef, {
+                    ...item,
+                    importBatchId: importBatchId,
+                    createdAt: serverTimestamp(),
+                    pharmacyId: currentUserPharmacyId
+                });
+                batchCount++;
+                successCount++;
+                if (batchCount === 450) {
+                    await batch.commit();
+                    batch = writeBatch(db);
+                    batchCount = 0;
                 }
             }
             if (batchCount > 0) await batch.commit();
-            logActivity(`imported ${successCount} items via Excel/CSV`);
-            alert(`✅ Import Complete!\nSuccessfully imported: ${successCount} items.\nSkipped/Errors: ${errorCount} rows.`);
+
+            lastImportBatchId = importBatchId;
+            try { localStorage.setItem('hanitech_last_import_batch', importBatchId); } catch (err) {}
+            const undoBtn = document.getElementById('btnUndoLastImport');
+            if (undoBtn) undoBtn.style.display = 'inline-block';
+
+            loadBranches();
+            logActivity(`imported ${successCount} items via Excel/CSV (${targetBranches.join(', ')})`);
+            alert(`✅ Import ተጠናቋል!\n• የገቡ ዕቃዎች: ${successCount}\n• ቅርንጫፍ: ${targetBranches.join(', ')}\n• የተዘለሉ: ${errorCount}\n\n(ስህተት ካለ "Undo Last Import" በመጫን መመለስ ትችላለህ)`);
             fileInput.value = '';
         } catch (err) {
             console.error('Import error:', err);
@@ -1825,6 +1991,53 @@ window.importCSV = function() {
         }
     };
     reader.readAsArrayBuffer(file);
+};
+
+window.undoLastImport = async function() {
+    if (!lastImportBatchId) {
+        alert('⚠️ የሚመለስ የቅርብ ጊዜ Excel Import የለም።');
+        return;
+    }
+    const itemsToUndo = allMedicines.filter(m => m.importBatchId === lastImportBatchId);
+    if (itemsToUndo.length === 0) {
+        alert('⚠️ በመጨረሻው Import የገቡ ዕቃዎች አልተገኙም (ወይም ቀድሞ ተሰርዘዋል)።');
+        lastImportBatchId = '';
+        try { localStorage.removeItem('hanitech_last_import_batch'); } catch (e) {}
+        const undoBtn = document.getElementById('btnUndoLastImport');
+        if (undoBtn) undoBtn.style.display = 'none';
+        return;
+    }
+
+    const soldAny = itemsToUndo.some(m => allSales.some(s => s.medicineId === m.id));
+    const warnMsg = soldAny
+        ? `🚨 ማስጠንቀቂያ: በመጨረሻው Import ከገቡት ${itemsToUndo.length} ዕቃዎች ውስጥ አንዳንዶቹ ላይ ሽያጭ ተመዝግቧል!\nቢሆንም ሁሉንም ${itemsToUndo.length} ዕቃዎች ከክምችት ማጥፋት ትፈልጋለህ?`
+        : `↩️ የመጨረሻውን Excel Import መመለስ (Undo) ትፈልጋለህ?\nበዚህ Import የገቡ ${itemsToUndo.length} ዕቃዎች ይሰረዛሉ።`;
+
+    if (!confirm(warnMsg)) return;
+
+    try {
+        let batch = writeBatch(db);
+        let count = 0;
+        for (const item of itemsToUndo) {
+            batch.delete(doc(db, 'medicines', item.id));
+            count++;
+            if (count === 450) {
+                await batch.commit();
+                batch = writeBatch(db);
+                count = 0;
+            }
+        }
+        if (count > 0) await batch.commit();
+
+        logActivity(`undid last Excel import (${itemsToUndo.length} items removed)`);
+        lastImportBatchId = '';
+        try { localStorage.removeItem('hanitech_last_import_batch'); } catch (e) {}
+        const undoBtn = document.getElementById('btnUndoLastImport');
+        if (undoBtn) undoBtn.style.display = 'none';
+        alert(`✅ የመጨረሻው Import ተመልሷል (${itemsToUndo.length} ዕቃዎች ተሰርዘዋል)።`);
+    } catch (e) {
+        alert('❌ Undo failed: ' + e.message);
+    }
 };
 
 // ==========================================
@@ -1837,16 +2050,7 @@ window.renderSellProducts = function() {
     const catContainer = document.getElementById('categoryFilters');
     if(!grid || !catContainer) return;
 
-    const branchSelect = document.getElementById('sellBranch');
-    if (branchSelect && !branchSelect.dataset.boundSaleFilter) {
-        branchSelect.addEventListener('change', () => {
-            posPage = 1;
-            renderSellProducts();
-        });
-        branchSelect.dataset.boundSaleFilter = 'true';
-    }
-
-    const selectedBranch = branchSelect?.value || 'all';
+    const selectedBranch = getSelectedBranch();
     const searchVal = (document.getElementById('searchSellInput')?.value || '').toLowerCase();
     
     let catsHtml = `<button class="btn ${currentCategoryFilter === 'all' ? 'btn-warning' : 'btn-outline'}" style="width:auto; margin-top:0; padding:6px 14px; font-size:12px; white-space:nowrap;" onclick="posPage=1; filterPosCategory('all')">All</button>`;
@@ -1950,8 +2154,9 @@ window.toggleCreditFields = function() {
 
 window.completeSale = async function(event) {
     if(cart.length === 0) { alert('Cart is empty!'); return; }
-    const date = document.getElementById('sellDate').value; 
-    const branch = document.getElementById('sellBranch').value;
+    const branch = requireSpecificBranch('ሽያጭ ለመመዝገብ');
+    if (!branch) return;
+    const date = document.getElementById('sellDate').value;
     const paymentMethod = document.getElementById('sellPaymentMethod').value; 
     const receipt = document.getElementById('sellReceipt').value.trim();
     const customer = paymentMethod === 'credit' ? document.getElementById('sellCreditCustomer').value.trim() : 'Walk-in';
@@ -2016,8 +2221,9 @@ window.completeSale = async function(event) {
 // ⚡ QUICK SALE & BULK ENTRY
 // ==========================================
 window.addQuickSale = async function(event) {
+    const branch = requireSpecificBranch('ፈጣን ሽያጭ ለመመዝገብ');
+    if (!branch) return;
     const type = document.getElementById('quickType').value;
-    const branch = document.getElementById('quickBranch').value;
     const date = document.getElementById('quickDate').value;
     const amount = parseFloat(document.getElementById('quickAmount').value);
 
@@ -2051,8 +2257,9 @@ window.addBulkRow = function() {
     const datalist = document.getElementById('bulkMedList');
     if (datalist && datalist.innerHTML === '') {
         let optionsHtml = '';
+        const curB = getSelectedBranch();
         allMedicines.forEach(m => {
-            if (m.quantity > 0) {
+            if (m.quantity > 0 && (curB === 'all' || m.branch === curB)) {
                 optionsHtml += `<option value="${m.name}" data-id="${m.id}" data-price="${m.price}" data-qty="${m.quantity}">Batch: ${m.batch || '-'} | Price: ${m.price} ETB | Stock: ${m.quantity}</option>`;
             }
         });
@@ -2075,7 +2282,8 @@ window.addBulkRow = function() {
 window.onBulkMedSelect = function(inputEl) {
     const row = inputEl.closest('.bulk-sale-row');
     const val = inputEl.value.trim();
-    const med = allMedicines.find(m => m.name.toLowerCase() === val.toLowerCase() && m.quantity > 0);
+    const curB = getSelectedBranch();
+    const med = allMedicines.find(m => m.name.toLowerCase() === val.toLowerCase() && m.quantity > 0 && (curB === 'all' || m.branch === curB));
     
     if (med) {
         row.querySelector('.bulk-med-id').value = med.id;
@@ -2095,7 +2303,8 @@ window.onBulkQtyChange = function(inputEl) {
 };
 
 window.saveBulkSales = async function(event) {
-    const branch = document.getElementById('quickBulkBranch').value;
+    const branch = requireSpecificBranch('ሽያጭ ለመመዝገብ');
+    if (!branch) return;
     const date = document.getElementById('quickBulkDate').value;
     const rows = document.querySelectorAll('#bulkEntryRows .bulk-sale-row');
     
@@ -2165,7 +2374,7 @@ window.saveBulkSales = async function(event) {
 window.renderSalesHistory = function() {
     const listEl = document.getElementById('salesHistoryList'); if(!listEl) return;
     const typeFilter = document.getElementById('filterSalesHistory')?.value || 'all';
-    const branchFilter = document.getElementById('filterBranchSalesHistory')?.value || 'all';
+    const branchFilter = getSelectedBranch();
     const startDate = document.getElementById('filterStartDate')?.value;
     const endDate = document.getElementById('filterEndDate')?.value;
     const rowsPerPage = parseInt(document.getElementById('salesHistRowsPerPage')?.value) || 10;
@@ -2242,8 +2451,9 @@ window.clearAllSales = async function() {
 // 💸 EXPENSES MANAGEMENT
 // ==========================================
 window.addExpense = async function(event) {
-    const category = document.getElementById('expCat').value; 
-    const branch = document.getElementById('expBranch').value;
+    const branch = requireSpecificBranch('ዕለታዊ ወጪ ለመመዝገብ');
+    if (!branch) return;
+    const category = document.getElementById('expCat').value;
     const amount = parseFloat(document.getElementById('expAmount').value); 
     const date = document.getElementById('expDate').value; 
     const note = document.getElementById('expNote').value.trim();
@@ -2272,8 +2482,9 @@ window.addExpense = async function(event) {
 };
 
 window.addFixedExpense = async function(event) {
-    const category = document.getElementById('fixCat').value; 
-    const branch = document.getElementById('fixBranch').value;
+    const branch = requireSpecificBranch('ቋሚ ወጪ ለመመዝገብ');
+    if (!branch) return;
+    const category = document.getElementById('fixCat').value;
     const amount = parseFloat(document.getElementById('fixAmount').value); 
     const month = document.getElementById('fixMonth').value; 
     const note = document.getElementById('fixNote').value.trim();
@@ -2304,7 +2515,7 @@ window.addFixedExpense = async function(event) {
 window.renderAllExpensesList = function() {
     const listEl = document.getElementById('allExpensesListDisplay'); if(!listEl) return;
     const typeFilter = document.getElementById('listFilterType')?.value || 'all';
-    const branchFilter = document.getElementById('listFilterBranch')?.value || 'all';
+    const branchFilter = getSelectedBranch();
     const catFilter = document.getElementById('listFilterCategory')?.value || 'all';
     const dateFilter = document.getElementById('listFilterDate')?.value;
     const monthFilter = document.getElementById('listFilterMonth')?.value;
@@ -2349,13 +2560,18 @@ window.deleteExpenseRecord = async function(id, expType) {
 // 📦 INVENTORY, ALERTS & STOCK ADJUST
 // ==========================================
 function calculateStockReport() {
+    const branchFilter = getSelectedBranch();
     let totalPurchasedQty = 0; let totalPurchasedVal = 0; let totalRemainingQty = 0;
     allMedicines.forEach(m => {
+        if (branchFilter !== 'all' && m.branch !== branchFilter) return;
         const qty = m.quantity || 0; const cost = m.cost || 0;
         totalRemainingQty += qty; totalPurchasedVal += (qty * cost);
     });
     let totalSoldQty = 0;
-    allSales.forEach(s => { totalSoldQty += (s.quantity || 0); });
+    allSales.forEach(s => {
+        if (branchFilter !== 'all' && s.branch !== branchFilter) return;
+        totalSoldQty += (s.quantity || 0);
+    });
     totalPurchasedQty = totalRemainingQty + totalSoldQty;
 
     const elPurQty = document.getElementById('totalPurchasedQty'); if(elPurQty) elPurQty.innerText = totalPurchasedQty;
@@ -2371,7 +2587,7 @@ window.loadInventory = function() {
     const searchVal = (document.getElementById('searchInventory')?.value || '').toLowerCase();
     const typeFilter = document.getElementById('filterTypeInv')?.value || 'all';
     const catFilter = document.getElementById('filterCategoryInv')?.value || 'all';
-    const branchFilter = document.getElementById('filterBranchInv')?.value || 'all';
+    const branchFilter = getSelectedBranch();
     const rowsPerPage = parseInt(document.getElementById('invRowsPerPage')?.value) || 10;
 
     let filtered = allMedicines.filter(m => {
@@ -2419,7 +2635,7 @@ function renderAlerts() {
     if(!expListEl || !lowListEl) return;
 
     const searchVal = (document.getElementById('searchExpiry')?.value || '').toLowerCase();
-    const branchFilter = document.getElementById('filterBranchAlert')?.value || 'all';
+    const branchFilter = getSelectedBranch();
     const today = new Date();
     const thresholdDays = parseInt(document.getElementById('settingExpiryLimit')?.value) || 30;
 
@@ -2473,7 +2689,7 @@ window.changeExpPage = function(dir) { expPage += dir; renderAlerts(); };
 window.changeLowPage = function(dir) { lowPage += dir; renderAlerts(); };
 
 window.populateAdjustMedSelect = function() {
-    const branch = document.getElementById('adjustBranch')?.value;
+    const branch = getSelectedBranch();
     const searchVal = (document.getElementById('adjustSearchInput')?.value || '').toLowerCase();
     const sel = document.getElementById('adjustMedId'); if(!sel) return;
     sel.innerHTML = '<option value="">-- Select Item --</option>';
@@ -2519,8 +2735,14 @@ window.renderPurchaseHistory = async function() {
     try {
         const q = query(collection(db, 'purchaseHistory'), where('pharmacyId', '==', currentUserPharmacyId));
         const snap = await getDocs(q);
+        const branchFilter = getSelectedBranch();
         let history = [];
-        snap.forEach(doc => history.push({ id: doc.id, ...doc.data() }));
+        snap.forEach(doc => {
+            const d = doc.data();
+            if (branchFilter === 'all' || d.branch === branchFilter) {
+                history.push({ id: doc.id, ...d });
+            }
+        });
 
         history.sort((a, b) => {
             const timeA = a.createdAt ? a.createdAt.seconds : 0;
@@ -2585,7 +2807,8 @@ window.renderAutoReorder = function() {
     const currentSup = supFilter.value;
     const rowsPerPage = parseInt(document.getElementById('reorderRowsPerPage')?.value) || 10;
 
-    let lowItems = allMedicines.filter(m => m.quantity <= lowStockThreshold);
+    const branchFilter = getSelectedBranch();
+    let lowItems = allMedicines.filter(m => m.quantity <= lowStockThreshold && (branchFilter === 'all' || m.branch === branchFilter));
 
     const suppliers = [...new Set(lowItems.map(m => m.supplier).filter(s => s && s !== '-'))];
     supFilter.innerHTML = '<option value="all">🏭 All Suppliers</option>';
@@ -2635,7 +2858,8 @@ window.downloadPurchaseOrderPDF = function() {
     const phName = document.getElementById('hdrPharmacyName').innerText;
     const date = new Date().toISOString().split('T')[0];
 
-    let lowItems = allMedicines.filter(m => m.quantity <= lowStockThreshold);
+    const branchFilter = getSelectedBranch();
+    let lowItems = allMedicines.filter(m => m.quantity <= lowStockThreshold && (branchFilter === 'all' || m.branch === branchFilter));
     if (sup !== 'all') lowItems = lowItems.filter(m => m.supplier === sup);
 
     if (lowItems.length === 0) { alert('⚠️ ለማውረድ ምንም የተመረጠ መድኃኒት የለም።'); return; }
@@ -2720,7 +2944,7 @@ window.downloadPurchaseOrderPDF = function() {
 // ==========================================
 window.loadDashboard = function() {
     const monthPicker = document.getElementById('dashMonthPicker'); 
-    const branchFilter = document.getElementById('dashBranchFilter')?.value || 'all';
+    const branchFilter = getSelectedBranch();
     if(!monthPicker) return;
     const selectedMonth = monthPicker.value || new Date().toISOString().slice(0, 7);
 
@@ -2952,7 +3176,7 @@ window.toggleReportDatePickers = function() {
 
 window.generateReport = function() {
     const type = document.getElementById('reportTypeSelect').value;
-    const branchFilter = document.getElementById('repBranchFilter').value;
+    const branchFilter = getSelectedBranch();
     const refDateStr = document.getElementById('repDateInput').value;
     const refMonthStr = document.getElementById('repMonthInput').value;
     const displayArea = document.getElementById('reportDisplayArea');
@@ -3082,7 +3306,7 @@ window.exportReportToCSV = function() {
 
 window.loadDailyReport = function() {
     const dateVal = document.getElementById('dailyReportDate')?.value;
-    const branchVal = document.getElementById('dailyReportBranch')?.value || 'all';
+    const branchVal = getSelectedBranch();
     const searchVal = (document.getElementById('searchDailySales')?.value || '').toLowerCase();
     const rowsPerPage = parseInt(document.getElementById('dailyRowsPerPage')?.value) || 10;
     if(!dateVal) return;
@@ -3154,7 +3378,7 @@ window.changeDailyPage = function(dir) { dailyPage += dir; loadDailyReport(); };
 
 window.loadMonthlyReport = function() {
     const monthVal = document.getElementById('monthlyReportMonth')?.value;
-    const branchVal = document.getElementById('monthlyReportBranch')?.value || 'all';
+    const branchVal = getSelectedBranch();
     const searchVal = (document.getElementById('searchMonthlySales')?.value || '').toLowerCase();
     const rowsPerPage = parseInt(document.getElementById('monthlyRowsPerPage')?.value) || 10;
     if(!monthVal) return;
@@ -3238,7 +3462,7 @@ window.renderUnpaidCredits = function() {
     if(!listEl) return;
 
     const searchVal = (document.getElementById('searchUnpaidCredit')?.value || '').toLowerCase();
-    const branchFilter = document.getElementById('filterBranchCredit')?.value || 'all';
+    const branchFilter = getSelectedBranch();
 
     let customerDebts = {};
     allSales.forEach(s => {
@@ -3282,8 +3506,9 @@ window.renderUnpaidCredits = function() {
 };
 
 window.addCreditPayment = async function() {
+    const branch = requireSpecificBranch('የክሬዲት ክፍያ ለመመዝገብ');
+    if (!branch) return;
     const customer = document.getElementById('creditCustomerSelect').value;
-    const branch = document.getElementById('creditBranchSelect').value;
     const date = document.getElementById('creditDate').value;
     const amount = parseFloat(document.getElementById('creditAmount').value);
 
