@@ -241,7 +241,19 @@
         </button>
     </div>
 
-    <div class="main-content-wrapper">
+        <div class="main-content-wrapper">
+        <!-- Global Branch Switcher Bar -->
+        <div id="globalBranchBar" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:10px 16px; margin-bottom:14px; box-shadow:var(--shadow-sm);">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="font-weight:700; font-size:13.5px; color:var(--text-main); display:flex; align-items:center; gap:6px;">🏢 <span data-lang="branch">Branch</span>:</span>
+                <select id="globalBranchSwitcher" onchange="onGlobalBranchChange(this.value)" style="width:auto; min-width:190px; padding:8px 12px; font-weight:700; border-radius:8px; border:1.5px solid #eab308; background:var(--bg); color:var(--text-main); cursor:pointer;">
+                    <option value="all">All Branches</option>
+                </select>
+            </div>
+            <div id="globalBranchStatusBadge" style="font-size:12px; font-weight:600; color:#b45309; background:#fef3c7; padding:4px 10px; border-radius:20px;">
+                🌍 Viewing All Branches
+            </div>
+        </div>
         <div class="tabs-wrapper">
             <!-- Desktop Sidebar -->
             <div class="tabs">
@@ -334,7 +346,7 @@
                         </div>
                         <div class="welcome-filters">
                             <input type="month" id="dashMonthPicker" onchange="loadDashboard()">
-                            <select id="dashBranchFilter" onchange="loadDashboard()"><option value="all">All Branches</option></select>
+                            
                         </div>
                     </div>
 
@@ -458,9 +470,7 @@
                                         <option value="baby_care">👶 Baby Care</option>
                                         <option value="home_personal_care">🏠 Home & Personal Care</option>
                                     </select>
-                                    <select id="filterBranchMed" onchange="medPage=1; renderMedList()" style="width: 180px;">
-                                        <option value="all">All Branches</option>
-                                    </select>
+
                                 </div>
                                 <div style="overflow-x: auto;">
                                     <table class="data-table">
@@ -509,7 +519,7 @@
                                                 <option value="baby_care">👶 Baby Care</option>
                                                 <option value="home_personal_care">🏠 Home & Personal Care</option>
                                             </select>
-                                            <label class="field-label">🏢 Branch</label><select id="medBranch"></select>
+                                            
                                             <label class="field-label">📁 Category</label>
                                             <input list="categoryList" id="medCategory" placeholder="Type to search category..." onchange="loadSubcategoriesForSelectedCategory()">
                                             <datalist id="categoryList"></datalist>
@@ -537,7 +547,10 @@
                                     <h4 style="margin-bottom:12px; font-size:14px; font-weight:700; color:#3b82f6;">CSV Import (Excel)</h4>
                                     <p style="font-size:12px; color:#3b82f6; margin-bottom:10px;">Upload an Excel (.xlsx/.xls) or CSV file with columns: <b>Branch, Type, Category, Subcategory, Item Name, Batch, Expiry, Supplier, Cost, Price, Qty</b><br><i style="color:#6b7280; font-size:11px;">(Batch, Expiry, Supplier ባዶ ከሆኑ በራሱ '-' ይሆናሉ)</i></p>
                                     <input type="file" id="csvFileInput" accept=".csv,.xlsx,.xls" style="margin-bottom:10px; padding:10px; border:1px dashed #60a5fa; background:var(--card-bg);">
-                                    <button class="btn btn-primary" style="width:auto; padding:10px 24px;" onclick="importCSV()">Import CSV</button>
+                                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                        <button class="btn btn-primary" style="width:auto; padding:10px 24px; margin-top:0;" onclick="importCSV()">Import CSV</button>
+                                        <button class="btn btn-outline" id="btnUndoLastImport" style="width:auto; padding:10px 18px; margin-top:0; border-color:#ef4444; color:#ef4444; display:none;" onclick="undoLastImport()">↩️ Undo Last Import</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -592,9 +605,8 @@
                         <div class="pos-layout">
                             <div class="pos-cart">
                                 <div class="pos-cart-header">
-                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                                        <div><label class="field-label" style="margin-top:0;">📅 Date</label><input type="date" id="sellDate" style="padding:8px;"></div>
-                                        <div><label class="field-label" style="margin-top:0;">🏢 Branch</label><select id="sellBranch" style="padding:8px;"></select></div>
+                                    <div>
+                                        <label class="field-label" style="margin-top:0;">📅 Date</label><input type="date" id="sellDate" style="padding:8px;">
                                     </div>
                                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
                                         <div><label class="field-label" style="margin-top:0;">💳 Payment</label><select id="sellPaymentMethod" onchange="toggleCreditFields()" style="padding:8px;"><option value="cash">💵 Cash</option><option value="transfer">🏦 Transfer</option><option value="credit">📝 Credit</option></select></div>
@@ -657,7 +669,7 @@
                                                 <option value="baby_care">👶 Baby Care</option>
                                                 <option value="home_personal_care">🏠 Home & Personal Care</option>
                                             </select>
-                                            <label class="field-label">🏢 Branch</label><select id="quickBranch"></select>
+                                            
                                             <label class="field-label">📅 Date</label><input type="date" id="quickDate">
                                         </div>
                                         <div>
@@ -669,9 +681,8 @@
                                 </div>
                                 <div style="background:rgba(245, 158, 11, 0.1); padding:16px; border-radius:8px; border:1px solid rgba(245, 158, 11, 0.3);">
                                     <h4 style="margin-bottom:12px; font-size:14px; font-weight:700; color:#d97706;">Bulk Entry (Multiple Sales)</h4>
-                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:10px;">
-                                        <div><label class="field-label">🏢 Branch</label><select id="quickBulkBranch"></select></div>
-                                        <div><label class="field-label">📅 Date</label><input type="date" id="quickBulkDate"></div>
+                                    <div style="margin-bottom:10px;">
+                                        <label class="field-label">📅 Date</label><input type="date" id="quickBulkDate">
                                     </div>
                                     <datalist id="bulkMedList"></datalist>
                                     <div id="bulkEntryRows" style="margin-bottom:10px;"></div>
@@ -692,9 +703,7 @@
                                     <select id="filterSalesHistory" onchange="salesHistPage=1; renderSalesHistory()" style="flex:1; min-width:150px;">
                                         <option value="all">All Sales</option><option value="detail">🛒 Detail Sales</option><option value="quick">⚡ Quick Sales</option>
                                     </select>
-                                    <select id="filterBranchSalesHistory" onchange="salesHistPage=1; renderSalesHistory()" style="width:150px;">
-                                        <option value="all">All Branches</option>
-                                    </select>
+
                                     <input type="date" id="filterStartDate" onchange="salesHistPage=1; renderSalesHistory()" style="width:150px;" title="Start Date">
                                     <input type="date" id="filterEndDate" onchange="salesHistPage=1; renderSalesHistory()" style="width:150px;" title="End Date">
                                     <button class="btn btn-danger" style="width:auto; margin-top:0; padding:10px 16px; font-size:13px;" onclick="clearAllSales()">🗑️ Clear All</button>
@@ -726,9 +735,8 @@
                                 <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💸</span><span class="sec-title">Daily Expense</span></div>
                             </div>
                             <div class="section-body open" id="bodyAddExp">
-                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-                                    <div><label class="field-label">📁 Category</label><select id="expCat"></select></div>
-                                    <div><label class="field-label">🏢 Branch</label><select id="expBranch"></select></div>
+                                <div>
+                                    <label class="field-label">📁 Category</label><select id="expCat"></select>
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
                                     <div><label class="field-label">💰 Amount</label><input type="number" id="expAmount"></div>
@@ -746,9 +754,8 @@
                                 <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🏢</span><span class="sec-title">Fixed Expense</span></div>
                             </div>
                             <div class="section-body open" id="bodyFixedExp">
-                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-                                    <div><label class="field-label">📁 Category</label><select id="fixCat"></select></div>
-                                    <div><label class="field-label">🏢 Branch</label><select id="fixBranch"></select></div>
+                                <div>
+                                    <label class="field-label">📁 Category</label><select id="fixCat"></select>
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
                                     <div><label class="field-label">💰 Amount</label><input type="number" id="fixAmount"></div>
@@ -772,9 +779,7 @@
                                         <option value="daily">📅 Daily Expenses</option>
                                         <option value="fixed">🏢 Fixed Expenses</option>
                                     </select>
-                                    <select id="listFilterBranch" onchange="renderAllExpensesList()" style="flex:1; min-width:150px;">
-                                        <option value="all">All Branches</option>
-                                    </select>
+
                                     <select id="listFilterCategory" onchange="renderAllExpensesList()" style="flex:1; min-width:150px;">
                                         <option value="all">All Categories</option>
                                     </select>
@@ -829,9 +834,7 @@
                                     <select id="filterCategoryInv" onchange="invPage=1; loadInventory()" style="width:160px;">
                                         <option value="all">All Categories</option>
                                     </select>
-                                    <select id="filterBranchInv" onchange="invPage=1; loadInventory()" style="width:160px;">
-                                        <option value="all">All Branches</option>
-                                    </select>
+
                                 </div>
                                 <div id="inventoryList"></div>
                                 <div class="summary-box green" style="margin-top:20px;">
@@ -862,9 +865,7 @@
                             <div class="section-body open" id="bodyExpiryList">
                                 <div style="display:flex; gap:12px; margin-bottom:20px;">
                                     <input type="text" class="search-box" id="searchExpiry" placeholder="🔍 Search..." oninput="loadInventory()" style="flex:1;">
-                                    <select id="filterBranchAlert" onchange="loadInventory()" style="width:180px;">
-                                        <option value="all">All Branches</option>
-                                    </select>
+
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
                                     <div>
@@ -899,14 +900,11 @@
                                 <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🔧</span><span class="sec-title">Stock Adjust (Qty & Price)</span></div>
                             </div>
                             <div class="section-body open" id="bodyStockAdjust">
-                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-                                    <div><label class="field-label">🏢 Branch</label><select id="adjustBranch" onchange="populateAdjustMedSelect()"></select></div>
-                                    <div>
-                                        <label class="field-label">🔍 Search Item (Name/Batch)</label>
-                                        <input type="text" id="adjustSearchInput" placeholder="Type to search..." oninput="populateAdjustMedSelect()" style="margin-bottom: 8px;">
-                                        <label class="field-label">📦 Select Item</label>
-                                        <select id="adjustMedId"></select>
-                                    </div>
+                                <div>
+                                    <label class="field-label">🔍 Search Item (Name/Batch)</label>
+                                    <input type="text" id="adjustSearchInput" placeholder="Type to search..." oninput="populateAdjustMedSelect()" style="margin-bottom: 8px;">
+                                    <label class="field-label">📦 Select Item</label>
+                                    <select id="adjustMedId"></select>
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
                                     <div><label class="field-label">🔢 New Qty</label><input type="number" id="adjustQty" placeholder="Leave empty to keep current"></div>
@@ -1028,12 +1026,7 @@
                                         <option value="semiannual">Semi-Annual (6 Months)</option>
                                         <option value="yearly">Yearly</option>
                                     </select>
-                                    <div id="repBranchDiv" style="margin-top:12px;">
-                                        <label class="field-label">Branch Filter</label>
-                                        <select id="repBranchFilter" onchange="generateReport()">
-                                            <option value="all">All Branches</option>
-                                        </select>
-                                    </div>
+
                                     <div id="repDateDiv" style="display:none; margin-top:12px;"><label class="field-label">Date</label><input type="date" id="repDateInput" onchange="generateReport()"></div>
                                     <div id="repMonthDiv" style="display:none; margin-top:12px;"><label class="field-label">Month</label><input type="month" id="repMonthInput" onchange="generateReport()"></div>
                                     <button class="btn btn-success" style="margin-top:20px; padding: 12px;" onclick="previewAndPrintReport()">🖨️ Print / Preview Report</button>
@@ -1049,9 +1042,8 @@
                                 <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📅</span><span class="sec-title">Daily Report</span></div>
                             </div>
                             <div class="section-body open" id="bodyDaily">
-                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:20px;">
-                                    <div><label class="field-label">Date</label><input type="date" id="dailyReportDate" onchange="dailyPage=1; loadDailyReport()"></div>
-                                    <div><label class="field-label">Branch</label><select id="dailyReportBranch" onchange="dailyPage=1; loadDailyReport()"><option value="all">All Branches</option></select></div>
+                                <div style="margin-bottom:20px;">
+                                    <label class="field-label">Date</label><input type="date" id="dailyReportDate" onchange="dailyPage=1; loadDailyReport()">
                                 </div>
                                 <div class="dash-grid" style="margin-bottom:20px; grid-template-columns: repeat(3,1fr);">
                                     <div class="summary-box green"><div class="label">Revenue</div><div class="value" id="dailyTotalRevenue">0.00</div></div>
@@ -1102,9 +1094,8 @@
                                 <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📆</span><span class="sec-title">Monthly Report</span></div>
                             </div>
                             <div class="section-body open" id="bodyMonthly">
-                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:20px;">
-                                    <div><label class="field-label">Month</label><input type="month" id="monthlyReportMonth" onchange="monthlyPage=1; loadMonthlyReport()"></div>
-                                    <div><label class="field-label">Branch</label><select id="monthlyReportBranch" onchange="monthlyPage=1; loadMonthlyReport()"><option value="all">All Branches</option></select></div>
+                                <div style="margin-bottom:20px;">
+                                    <label class="field-label">Month</label><input type="month" id="monthlyReportMonth" onchange="monthlyPage=1; loadMonthlyReport()">
                                 </div>
                                 <div class="dash-grid" style="margin-bottom:20px; grid-template-columns: repeat(3,1fr);">
                                     <div class="summary-box green"><div class="label">Revenue</div><div class="value" id="monthlyTotalRevenue">0.00</div></div>
@@ -1410,7 +1401,6 @@
                                 <div class="section-body open" id="bodyCreditList">
                                     <div style="display:flex; gap:12px; margin-bottom:15px;">
                                         <input type="text" class="search-box" id="searchUnpaidCredit" placeholder="🔍 Search Customer..." oninput="renderUnpaidCredits()" style="flex:1;">
-                                        <select id="filterBranchCredit" onchange="renderUnpaidCredits()" style="width:180px;"><option value="all">All Branches</option></select>
                                     </div>
                                     <div id="unpaidCreditList"></div>
                                 </div>
@@ -1418,9 +1408,8 @@
                             <div class="section-collapsible" style="box-shadow:none; border:1px solid var(--border); margin-top:20px;">
                                 <div class="section-header open" onclick="toggleSection('hdrAddCredit','bodyAddCredit')"><div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💵</span><span class="sec-title">Add Credit Payment</span></div></div>
                                 <div class="section-body open" id="bodyAddCredit">
-                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
-                                        <div><label class="field-label">🏪 Customer</label><select id="creditCustomerSelect"></select></div>
-                                        <div><label class="field-label">🏢 Branch</label><select id="creditBranchSelect"></select></div>
+                                    <div>
+                                        <label class="field-label">🏪 Customer</label><select id="creditCustomerSelect"></select>
                                     </div>
                                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
                                         <div><label class="field-label">📅 Date</label><input type="date" id="creditDate"></div>
