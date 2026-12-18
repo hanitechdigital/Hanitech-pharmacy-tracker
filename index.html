@@ -94,51 +94,52 @@
     </div>
 </div> 
 
-<!-- Login Screen (Matched to Image 1) -->
+<!-- Login Screen: redesigned pharmacy background + sign-in card -->
 <div id="loginScreen" class="hidden">
     <div class="login-top-banner">
-        <div class="hy-logo-circle">
-            <img src="assets/logo.png" alt="HaniTech Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+        <div class="hy-logo-circle login-brand-logo">
+            <img src="assets/logo.png" alt="HaniTech Logo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
         </div>
-
         <div class="brand-main">HaniTech</div>
         <div class="brand-sub">Pharmacy Tracker</div>
         <div class="brand-tagline">Manage <span class="dot">•</span> Track <span class="dot">•</span> Grow</div>
-        <svg class="wave-svg" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <svg class="wave-svg" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
             <path fill="#facc15" d="M0,64 C480,120 960,10 1440,64 L1440,100 C960,40 480,140 0,90 Z"></path>
-            <path fill="#f1f5f9" d="M0,90 C480,140 960,40 1440,100 L1440,120 L0,120 Z"></path>
+            <path fill="#f8fafc" d="M0,90 C480,140 960,40 1440,100 L1440,120 L0,120 Z"></path>
         </svg>
     </div>
 
     <div class="login-body-wrap">
-        <div class="login-box">
-            <h1>HaniTech Digital Pharmacy<br>Management System</h1>
-            <div id="loginForm">
-                <div id="loginError" style="color:#ef4444; text-align:center; margin-bottom:12px; font-size:13px; display:none; font-weight:600;"></div>
-                <div class="form-group">
-                    <label>✉️ Email Address</label>
-                    <div class="login-input-wrap">
-                        <span class="l-icon">👤</span>
-                        <input type="email" id="email" placeholder="admin@pharmacy.com">
+        <div class="login-content-right">
+            <div class="login-box">
+                <h1>HaniTech Digital Pharmacy<br>Management System</h1>
+                <div id="loginForm">
+                    <div id="loginError" style="color:#ef4444;text-align:center;margin-bottom:12px;font-size:13px;display:none;font-weight:600;"></div>
+                    <div class="form-group">
+                        <label>✉️ Email Address</label>
+                        <div class="login-input-wrap">
+                            <span class="l-icon">✉</span>
+                            <input type="email" id="email" placeholder="admin@pharmacy.com" autocomplete="username">
+                        </div>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label>🔒 Password</label>
-                    <div class="login-input-wrap">
-                        <span class="l-icon">🔒</span>
-                        <input type="password" id="password" placeholder="••••••••">
-                        <span class="l-eye" onclick="togglePasswordVisibility()">👁️</span>
+                    <div class="form-group">
+                        <label>🔒 Password</label>
+                        <div class="login-input-wrap">
+                            <span class="l-icon">🔒</span>
+                            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+                            <span class="l-eye" onclick="togglePasswordVisibility()" role="button" aria-label="Show or hide password">👁️</span>
+                        </div>
                     </div>
+                    <div class="login-forgot-row">
+                        <a href="javascript:void(0)" onclick="forgotPassword()">🔑 Forgot Password?</a>
+                    </div>
+                    <button class="btn-login" onclick="login()">Sign In</button>
                 </div>
-                <div style="text-align: right; margin-top: -6px; margin-bottom: 12px;">
-                    <a href="javascript:void(0)" onclick="forgotPassword()" style="font-size: 12.5px; font-weight: 600; color: #d97706; text-decoration: none;">🔑 Forgot Password?</a>
-                </div>
-                <button class="btn-login" onclick="login()">Sign In</button>
-            </div> 
+            </div>
+            <div class="login-footer-text">Powered By HaniTech!</div>
         </div>
-        <div class="login-footer-text">Powered By HaniTech!</div>
     </div>
-</div> 
+</div>
 
 <!-- Receipt Modal -->
 <div class="modal-overlay" id="receiptModal">

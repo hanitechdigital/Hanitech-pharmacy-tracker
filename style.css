@@ -1396,3 +1396,201 @@ input:checked + .slider:before { transform: translateX(20px); }
   border-radius: 50% !important;
   display: block !important;
 }
+
+
+/* ==========================================
+   LOGIN REDESIGN — modern pharmacy scene
+   ========================================== */
+#loginScreen {
+    background: #f8fafc;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+#loginScreen .login-top-banner {
+    flex: 0 0 auto;
+    padding: 12px 18px 30px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    text-align: center;
+    z-index: 2;
+}
+#loginScreen .login-brand-logo {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 4px;
+    border-width: 2px;
+}
+#loginScreen .brand-main {
+    margin-top: 3px;
+    font-size: 29px;
+    line-height: 1.05;
+    color: #172554;
+    letter-spacing: .2px;
+}
+#loginScreen .brand-sub {
+    margin-top: 2px;
+    font-size: 15px;
+    color: #172554;
+}
+#loginScreen .brand-tagline {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #334155;
+}
+#loginScreen .wave-svg {
+    height: 30px;
+}
+#loginScreen .login-body-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: 28px clamp(20px, 5vw, 76px);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: #eaf1fb;
+    background-image: linear-gradient(90deg, rgba(255,255,255,.02) 0%, rgba(255,255,255,.08) 48%, rgba(255,255,255,.20) 100%), url("assets/pharmacy-login-bg.png");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+#loginScreen .login-content-right {
+    width: min(100%, 390px);
+    margin-right: clamp(0px, 4vw, 55px);
+    position: relative;
+    z-index: 1;
+}
+#loginScreen .login-box {
+    width: 100%;
+    max-width: none;
+    padding: 28px 24px 26px;
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 20px;
+    background: rgba(255,255,255,.96);
+    box-shadow: 0 18px 48px rgba(15,23,42,.18);
+    text-align: left;
+}
+#loginScreen .login-box h1 {
+    color: #172554;
+    font-size: 17px;
+    line-height: 1.4;
+    text-align: center;
+    margin-bottom: 22px;
+}
+#loginScreen .form-group {
+    margin-bottom: 15px;
+}
+#loginScreen .form-group label {
+    color: #334155;
+    font-size: 12.5px;
+    margin-bottom: 7px;
+}
+#loginScreen .login-input-wrap input {
+    min-height: 43px;
+    border-radius: 9px;
+    background: #fff;
+    border: 1px solid #dbe3ef;
+    padding-top: 11px;
+    padding-bottom: 11px;
+    font-size: 13px;
+}
+#loginScreen .login-input-wrap input:focus {
+    border-color: #facc15;
+    box-shadow: 0 0 0 3px rgba(250,204,21,.2);
+}
+#loginScreen .login-forgot-row {
+    text-align: right;
+    margin: -3px 0 14px;
+}
+#loginScreen .login-forgot-row a {
+    color: #d4a900;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+#loginScreen .login-forgot-row a:hover {
+    color: #a87900;
+    text-decoration: underline;
+}
+#loginScreen .btn-login {
+    min-height: 46px;
+    margin-top: 2px;
+    border-radius: 9px;
+    background: #facc15;
+    color: #172554;
+    box-shadow: 0 5px 14px rgba(234,179,8,.22);
+}
+#loginScreen .btn-login:hover {
+    background: #eab308;
+}
+#loginScreen .login-footer-text {
+    color: #172554;
+    text-align: center;
+    font-size: 12px;
+    margin-top: 15px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(255,255,255,.8);
+}
+@media (max-width: 700px) {
+    #loginScreen {
+        overflow-y: auto;
+    }
+    #loginScreen .login-top-banner {
+        padding: 10px 14px 27px;
+    }
+    #loginScreen .login-brand-logo {
+        width: 47px;
+        height: 47px;
+    }
+    #loginScreen .brand-main {
+        font-size: 25px;
+    }
+    #loginScreen .login-body-wrap {
+        min-height: 520px;
+        padding: 28px 18px 34px;
+        justify-content: center;
+        background-position: 28% center;
+    }
+    #loginScreen .login-body-wrap::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(245,248,253,.34);
+    }
+    #loginScreen .login-content-right {
+        width: min(100%, 390px);
+        margin: 0;
+    }
+    #loginScreen .login-box {
+        padding: 25px 20px 22px;
+        border-radius: 17px;
+        box-shadow: 0 12px 34px rgba(15,23,42,.2);
+    }
+}
+@media (max-height: 650px) and (min-width: 701px) {
+    #loginScreen .login-top-banner {
+        padding-top: 6px;
+        padding-bottom: 24px;
+    }
+    #loginScreen .login-brand-logo {
+        width: 42px;
+        height: 42px;
+    }
+    #loginScreen .brand-main {
+        font-size: 23px;
+    }
+    #loginScreen .login-body-wrap {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+    #loginScreen .login-box {
+        padding: 18px 22px;
+    }
+    #loginScreen .login-box h1 {
+        margin-bottom: 12px;
+    }
+    #loginScreen .form-group {
+        margin-bottom: 10px;
+    }
+}
