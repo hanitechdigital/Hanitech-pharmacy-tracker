@@ -1665,3 +1665,37 @@ input:checked + .slider:before { transform: translateX(20px); }
         min-height: 240px;
     }
 }
+
+/* DESKTOP HEADER REFINEMENT */
+@media (min-width: 701px) {
+
+    #loginScreen .login-top-banner {
+        padding-top: 5px;
+        padding-bottom: 17px;
+    }
+
+    #loginScreen .login-brand-logo {
+        width: 43px;
+        height: 43px;
+        margin-bottom: 2px;
+    }
+
+    #loginScreen .brand-main {
+        font-size: 25px;
+        margin-top: 2px;
+    }
+
+    #loginScreen .brand-sub {
+        font-size: 13px;
+        margin-top: 1px;
+    }
+
+    #loginScreen .brand-tagline {
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    #loginScreen .login-content-right {
+        transform: translateX(25px);
+    }
+}
