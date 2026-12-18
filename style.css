@@ -1665,3 +1665,12 @@ input:checked + .slider:before { transform: translateX(20px); }
         min-height: 240px;
     }
 }
+/* ዴስክቶፕ ላይ ብቻ፦ ምስሉን ወደ ግራ አንቀሳቅሶ ሳጥኑን ወደ ቀኝ ማዘንበል */
+@media (min-width: 701px) {
+    #loginScreen .login-body-wrap {
+        background-position: 20% center;
+    }
+    #loginScreen .login-content-right {
+        margin-right: clamp(0px, 3vw, 40px);
+    }
+}
