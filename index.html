@@ -1,72 +1,1575 @@
 <!DOCTYPE html>
 <html lang="am">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HaniTech Pharmacy Tracker — Login</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>HaniTech Pharmacy Tracker</title>
+<meta name="theme-color" content="#facc15">
+<meta name="description" content="HaniTech Digital Pharmacy Management System">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HaniTech">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.collapse-body {
+    display: none;
+}
+.collapse-body.open {
+    display: block;
+}
+.dash-collapse-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text-main);
+}
+.dash-collapse-hdr .sec-arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+    font-size: 11px;
+}
+.dash-collapse-hdr.open .sec-arrow {
+    transform: rotate(90deg);
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
-<body>
-  <div id="loginScreen" class="login-screen">
-    <!-- Top curved brand header -->
-    <header class="login-top-bar">
-      <div class="brand-lockup">
-        <div class="brand-badge" aria-hidden="true">💊<span>H</span></div>
-        <div class="brand-text">
-          <div class="brand-title">HaniTech</div>
-          <div class="brand-sub">Pharmacy Tracker</div>
-          <div class="brand-tagline">Manage • Track • Grow</div>
+<body> 
+
+<!-- Splash Screen -->
+<div id="splashScreen">
+    <div class="hy-logo-circle large">
+        <img src="assets/logo.png" alt="HaniTech Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+    </div>
+
+    <div class="logo-text">HaniTech</div>
+    <div class="sub-text">Pharmacy Tracker</div>
+</div> 
+
+<!-- Pro Plan Modal -->
+<div class="modal-overlay" id="proPlanModal">
+    <div class="modal-content" style="max-width: 400px; text-align: center;">
+        <div class="modal-header" style="background: #fef3c7; border-bottom: 1px solid #fcd34d;">
+            <h3 style="color: #d97706; display: flex; align-items: center; gap: 8px; justify-content: center; width: 100%;">👑 Pro Feature</h3>
+            <button class="modal-close" onclick="document.getElementById('proPlanModal').classList.remove('open')">×</button>
         </div>
-      </div>
-    </header>
+        <div class="modal-body" style="padding: 30px 20px;">
+            <div style="font-size: 50px; margin-bottom: 15px;">🔒</div>
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-bottom: 10px;">ይህ ባህሪ ለ Pro Plan ብቻ ነው!</h3>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">
+                ይህንን እና ሌሎች የላቁ ባህሪያትን (እንደ ክሬዲት አስተዳደር እና ቅርንጫፍ ማዛወር) ለመጠቀም እባክህ ወደ Pro Plan አሻሽል።
+            </p>
+            <button class="btn btn-primary" style="margin-top: 20px; background: #10b981; padding: 12px;" onclick="window.open('https://t.me/HaniTechdigital', '_blank')">📞 ለማሻሻል አግኙን</button>
+            <button class="btn btn-outline" style="margin-top: 10px;" onclick="document.getElementById('proPlanModal').classList.remove('open')">ዝጋ</button>
+        </div>
+    </div>
+</div>
 
-    <!-- Main stage -->
-    <main class="login-stage">
-      <div class="pharmacist-visual" aria-hidden="true">
-        <img src="assets/pharmacist-hero.png" alt="HaniTech Pharmacist" onerror="this.style.display='none'" />
-      </div>
+<!-- System Alert Modal -->
+<div class="modal-overlay" id="systemAlertModal">
+    <div class="modal-content" style="max-width: 450px;">
+        <div class="modal-header" style="background: #fef3c7; border-bottom: 1px solid #fcd34d;">
+            <h3 style="color: #d97706; display: flex; align-items: center; gap: 8px;">🔔 System Alerts</h3>
+            <button class="modal-close" onclick="document.getElementById('systemAlertModal').classList.remove('open')">×</button>
+        </div>
+        <div class="modal-body" id="systemAlertBody" style="max-height: 60vh; overflow-y: auto;"></div>
+        <div style="padding: 15px 20px; border-top: 1px solid var(--border); text-align: right; background: var(--bg); border-radius: 0 0 16px 16px;">
+            <button class="btn btn-primary" onclick="document.getElementById('systemAlertModal').classList.remove('open')" style="width: auto; margin-top: 0; padding: 8px 24px;">Got it</button>
+        </div>
+    </div>
+</div> 
 
-      <section class="login-glass-card" aria-label="Sign In">
-        <div class="card-logo">💊<span>H</span></div>
-        <h1 class="card-title">HaniTech Digital Pharmacy<br />Management System</h1>
-        <div class="card-divider"></div>
+<!-- Login Screen: redesigned pharmacy background + sign-in card -->
+<div id="loginScreen" class="hidden">
+    <div class="login-top-banner">
+        <div class="hy-logo-circle login-brand-logo">
+            <img src="assets/logo.png" alt="HaniTech Logo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+        </div>
+        <div class="brand-main">HaniTech</div>
+        <div class="brand-sub">Pharmacy Tracker</div>
+        <div class="brand-tagline">Manage <span class="dot">•</span> Track <span class="dot">•</span> Grow</div>
+        <svg class="wave-svg" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#facc15" d="M0,64 C480,120 960,10 1440,64 L1440,100 C960,40 480,140 0,90 Z"></path>
+            <path fill="#f8fafc" d="M0,90 C480,140 960,40 1440,100 L1440,120 L0,120 Z"></path>
+        </svg>
+    </div>
 
-        <form id="loginForm" onsubmit="event.preventDefault(); login();">
-          <div id="loginError" class="login-error" style="display:none;"></div>
-
-          <div class="input-group">
-            <label for="email">✉️ Email Address</label>
-            <div class="input-wrap">
-              <input id="email" type="email" placeholder="admin@pharmacy.com" required autocomplete="username" />
+    <div class="login-body-wrap">
+        <div class="login-content-right">
+            <div class="login-box">
+                <h1>HaniTech Digital Pharmacy<br>Management System</h1>
+                <div id="loginForm">
+                    <div id="loginError" style="color:#ef4444;text-align:center;margin-bottom:12px;font-size:13px;display:none;font-weight:600;"></div>
+                    <div class="form-group">
+                        <label>✉️ Email Address</label>
+                        <div class="login-input-wrap">
+                            <span class="l-icon">✉</span>
+                            <input type="email" id="email" placeholder="admin@pharmacy.com" autocomplete="username">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>🔒 Password</label>
+                        <div class="login-input-wrap">
+                            <span class="l-icon">🔒</span>
+                            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+                            <span class="l-eye" onclick="togglePasswordVisibility()" role="button" aria-label="Show or hide password">👁️</span>
+                        </div>
+                    </div>
+                    <div class="login-forgot-row">
+                        <a href="javascript:void(0)" onclick="forgotPassword()">🔑 Forgot Password?</a>
+                    </div>
+                    <button class="btn-login" onclick="login()">Sign In</button>
+                </div>
             </div>
-          </div>
+            <div class="login-footer-text">Powered By HaniTech!</div>
+        </div>
+    </div>
+</div>
 
-          <div class="input-group">
-            <label for="password">🔒 Password</label>
-            <div class="input-wrap">
-              <input id="password" type="password" placeholder="•••••••••" required autocomplete="current-password" />
-              <button type="button" class="toggle-pass" onclick="togglePasswordVisibility()" aria-label="Toggle password">👁️</button>
+<!-- Receipt Modal -->
+<div class="modal-overlay" id="receiptModal">
+    <div class="modal-content">
+        <div class="modal-header no-print">
+            <h3>🧾 Receipt</h3>
+            <button class="modal-close" onclick="document.getElementById('receiptModal').classList.remove('open')">×</button>
+        </div>
+        <div class="modal-body">
+            <div id="printableReceipt" style="font-family: monospace; color: #000; background: #fff; padding: 20px;"></div>
+            <div class="no-print" style="margin-top: 20px; display: flex; gap: 10px;">
+                <button class="btn btn-primary" onclick="window.print()" style="margin-top:0;">🖨️ Print</button>
+                <button class="btn btn-outline" onclick="document.getElementById('receiptModal').classList.remove('open')" style="margin-top:0;">Close</button>
             </div>
-          </div>
+        </div>
+    </div>
+</div>
 
-          <div class="form-meta">
-            <a href="javascript:void(0)" id="forgotPasswordLink" onclick="forgotPassword()">🔑 Forgot Password?</a>
-          </div>
+<!-- PDF Download Modal -->
+<div class="modal-overlay" id="pdfDownloadModal">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3>📄 Purchase Order (PDF)</h3>
+            <button class="modal-close" onclick="document.getElementById('pdfDownloadModal').classList.remove('open')">×</button>
+        </div>
+        <div class="modal-body" style="padding: 0;">
+            <iframe id="pdfIframe" style="width: 100%; height: 60vh; border: none; border-bottom: 1px solid var(--border);"></iframe>
+        </div>
+        <div style="padding: 15px 20px; display: flex; gap: 10px; justify-content: flex-end; background: var(--bg); border-radius: 0 0 16px 16px;">
+            <a id="pdfDownloadLink" class="btn btn-success" href="#" download="Purchase_Order.pdf" style="width: auto; margin-top: 0; padding: 10px 24px; text-decoration: none; display: flex; align-items: center; justify-content: center;">📥 Download File</a>
+            <button class="btn btn-outline" onclick="document.getElementById('pdfDownloadModal').classList.remove('open')" style="width: auto; margin-top: 0; padding: 10px 24px;">Close</button>
+        </div>
+    </div>
+</div>
+    
+<!-- Customer Modal -->
+<div class="modal-overlay" id="customerModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>👤 Customer Profile</h3>
+            <button class="modal-close" onclick="document.getElementById('customerModal').classList.remove('open')">×</button>
+        </div>
+        <div class="modal-body" id="customerModalBody"></div>
+    </div>
+</div>
 
-          <button type="submit" id="loginBtn" class="btn-signin">↪ Sign In</button>
-        </form>
+<!-- Barcode Modal -->
+<div class="modal-overlay" id="barcodeModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>📷 Scan Barcode</h3>
+            <button class="modal-close" onclick="stopScanner(); document.getElementById('barcodeModal').classList.remove('open')">×</button>
+        </div>
+        <div class="modal-body barcode-scanner-body" style="text-align: center;">
+            <div id="scannerContainer" class="barcode-scanner-container">
+                <video id="scannerVideo" class="barcode-scanner-video" autoplay muted playsinline></video>
+                <div class="barcode-scan-frame" aria-hidden="true"></div>
+            </div>
+            <p id="scannerStatus" class="barcode-scanner-status">Starting camera…</p>
+            <p class="barcode-scanner-hint">Point the back camera at the medicine barcode.</p>
+        </div>
+    </div>
+</div>
 
-        <div class="powered-by"><span>Powered By HaniTech!</span></div>
-      </section>
-    </main>
+<!-- Main App Container -->
+<div id="mainApp">
+    <!-- Top Header (Matched to Image 2) -->
+    <header class="app-header">
+        <div class="h-left">
+            <button class="hamburger-btn" onclick="toggleDrawerMenu()" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+            <div class="hy-logo-circle small">
+                <img src="assets/logo.png" alt="HaniTech Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                <span id="hdrUserInitial" style="display:none;">HY</span>
+            </div>
+            <div class="h-info">
+                <div class="h-title" id="hdrPharmacyName">Pharmacy Name</div>
+                <div class="h-brand" id="hdrUserEmail">admin@pharmacy.com</div>
+                <div id="mobileHeaderTitle" onclick="toggleDrawerMenu()">
+                    <span id="currentMobileTabTitle">Dashboard</span>
+                    <span class="caret">▼</span>
+                </div>
+            </div>
+        </div>
+        <div class="h-right">
+            <span id="hdrUserRole" class="role-badge-desktop">Owner</span>
+            
+            <button class="notif-bell-btn" onclick="checkSystemAlerts()" title="Alerts">
+                🔔
+                <span class="notif-badge" id="hdrAlertBadge" style="display:none;">0</span>
+            </button>
 
-    <!-- Bottom curved footer -->
-    <footer class="login-bottom-bar">
-      <p>Your Pharmacy, Our Priority</p>
-      <div class="footer-icon" aria-hidden="true">🏥</div>
-    </footer>
-  </div>
+            <button class="refresh-icon-btn" onclick="softRefresh(event)" title="Refresh Data">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
+            </button>
 
-  <script src="app.js"></script>
+            <button class="btn-logout-hdr" onclick="logout()">Sign<br class="mob-br"> Out</button>
+        </div>
+        <div class="header-bottom-wave"></div>
+    </header> 
+
+    <!-- Slide-out Navigation Drawer (Matched to Image 3) -->
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawerMenu()"></div>
+    <aside class="nav-drawer" id="navDrawer">
+        <div class="drawer-header">
+            <div class="drawer-brand">
+                <div class="hy-logo-circle small">
+                    <img src="assets/logo.png" alt="HaniTech Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                    <span>HY</span>
+                </div>
+                <div>
+                    <div class="d-title">HaniTech</div>
+                    <div class="d-sub">Pharmacy Tracker</div>
+                </div>
+            </div>
+            <button class="drawer-close-btn" onclick="closeDrawerMenu()">✕</button>
+        </div>
+        <div class="drawer-body" id="drawerMenuContent"></div>
+    </aside>
+
+    <!-- Bottom Navigation Bar (Matched to Image 2) -->
+    <div class="mobile-bottom-nav" id="mobileBottomNav">
+        <button class="mobile-nav-item active" data-tab="panel7" onclick="mobileNavClick('panel7', null, this)">
+            <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
+        </button>
+        <button class="mobile-nav-item" data-tab="panel1" onclick="mobileNavClick('panel1', 'sub1_1', this)">
+            <span class="nav-icon">💊</span><span class="nav-label">Medicine</span>
+        </button>
+        <button class="mobile-nav-item" data-tab="panel2" onclick="mobileNavClick('panel2', 'sub2_1', this)">
+            <span class="nav-icon">📊</span><span class="nav-label">Sales</span>
+        </button>
+        <button class="mobile-nav-item" data-tab="panel9" onclick="mobileNavClick('panel9', null, this)">
+            <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
+        </button>
+    </div>
+
+        <div class="main-content-wrapper">
+        <!-- Global Branch Switcher Bar (Collapsible on Desktop & Mobile) -->
+        <div id="globalBranchBar" style="background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:10px 16px; margin-bottom:14px; box-shadow:var(--shadow-sm);">
+            <div class="dash-collapse-hdr open" id="hdrBranchBar" onclick="toggleSection('hdrBranchBar', 'bodyBranchBar')" style="margin-bottom:0; background:transparent; border:none; padding:2px 0;">
+                <span style="font-weight:700; font-size:13.5px; color:var(--text-main); display:flex; align-items:center; gap:6px;">🏢 <span data-lang="branch">Branch</span> Switcher</span>
+                <span class="sec-arrow">▶</span>
+            </div>
+            <div class="collapse-body open" id="bodyBranchBar" style="margin-top:10px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <select id="globalBranchSwitcher" onchange="onGlobalBranchChange(this.value)" style="width:auto; min-width:190px; padding:8px 12px; font-weight:700; border-radius:8px; border:1.5px solid #eab308; background:var(--bg); color:var(--text-main); cursor:pointer;">
+                            <option value="all">All Branches</option>
+                        </select>
+                    </div>
+                    <div id="globalBranchStatusBadge" style="font-size:12px; font-weight:600; color:#b45309; background:#fef3c7; padding:4px 10px; border-radius:20px;">
+                        🌍 Viewing All Branches
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tabs-wrapper">
+            <!-- Desktop Sidebar -->
+            <div class="tabs">
+                <div class="menu-group" id="menu_dash">
+                    <label class="menu-header active" onclick="switchPage('panel7', null, this)">
+                        <div class="m-left"><i>📊</i> <span data-lang="dash">Dashboard</span></div>
+                    </label>
+                </div>
+                <div class="menu-group" id="menu_med">
+                    <div class="menu-header open" onclick="toggleMenu(this)">
+                        <div class="m-left"><i>💊</i> <span data-lang="med">Medicine</span></div>
+                        <span class="m-arrow">▶</span>
+                    </div>
+                    <div class="sub-menu open">
+                        <label onclick="switchPage('panel1', 'sub1_1', this)">📋 Medicine List</label>
+                        <label onclick="switchPage('panel1', 'sub1_2', this)">➕ Add Medicine</label>
+                        <label onclick="switchPage('panel1', 'sub1_3', this)">🗂️ Categories</label>
+                    </div>
+                </div>
+                <div class="menu-group" id="menu_sell">
+                    <div class="menu-header" onclick="toggleMenu(this)">
+                        <div class="m-left"><i>🛒</i> <span data-lang="sell">Sales</span></div>
+                        <span class="m-arrow">▶</span>
+                    </div>
+                    <div class="sub-menu">
+                        <label onclick="switchPage('panel2', 'sub2_1', this)">🛒 New Sale</label>
+                        <label onclick="switchPage('panel2', 'sub2_2', this)">⚡ Quick Sale</label>
+                        <label onclick="switchPage('panel2', 'sub2_3', this)">📜 Sales History</label>
+                    </div>
+                </div>
+                <div class="menu-group" id="menu_exp">
+                    <div class="menu-header" onclick="toggleMenu(this)">
+                        <div class="m-left"><i>💸</i> <span data-lang="exp">Expenses</span></div>
+                        <span class="m-arrow">▶</span>
+                    </div>
+                    <div class="sub-menu">
+                        <label onclick="switchPage('panel3', 'sub3_1', this)">💸 Daily Expense</label>
+                        <label onclick="switchPage('panel3', 'sub3_2', this)">🏢 Fixed Expense</label>
+                        <label onclick="switchPage('panel3', 'sub3_list', this)">📋 Expense List</label>
+                        <label onclick="switchPage('panel3', 'sub3_3', this)">🗂️ Categories</label>
+                    </div>
+                </div>
+                <div class="menu-group" id="menu_inv">
+                    <div class="menu-header" onclick="toggleMenu(this)">
+                        <div class="m-left"><i>📦</i> <span data-lang="inv">Inventory</span></div>
+                        <span class="m-arrow">▶</span>
+                    </div>
+                    <div class="sub-menu">
+                        <label onclick="switchPage('panel4', 'sub4_1', this)">📦 Inventory List</label>
+                        <label onclick="switchPage('panel4', 'sub4_2', this)">⚠️ Expiry & Low Stock</label>
+                        <label onclick="switchPage('panel4', 'sub4_3', this)">🔧 Stock Adjust</label>
+                        <label onclick="switchPage('panel4', 'sub4_4', this)">📥 Purchase History</label>
+                        <label onclick="switchPage('panel4', 'sub4_5', this)">🛒 Auto Re-order</label>
+                    </div>
+                </div>
+                <div class="menu-group" id="menu_rep">
+                    <div class="menu-header" onclick="toggleMenu(this)">
+                        <div class="m-left"><i>📄</i> <span data-lang="rep">Reports</span></div>
+                        <span class="m-arrow">▶</span>
+                    </div>
+                    <div class="sub-menu">
+                        <label onclick="switchPage('panel8', 'sub8_1', this)">📄 General Report</label>
+                        <label onclick="switchPage('panel8', 'sub8_2', this)">📅 Daily Report</label>
+                        <label onclick="switchPage('panel8', 'sub8_3', this)">📆 Monthly Report</label>
+                    </div>
+                </div>
+                <div class="menu-group" id="menu_credit">
+                    <label class="menu-header" onclick="switchPage('panel10', null, this)">
+                        <div class="m-left"><i>💳</i> <span data-lang="credit">Credit</span></div>
+                    </label>
+                </div>
+                <div class="menu-group" id="menu_settings">
+                    <label class="menu-header" onclick="switchPage('panel9', null, this)">
+                        <div class="m-left"><i>⚙️</i> <span data-lang="settings">Settings</span></div>
+                    </label>
+                </div>
+            </div> 
+
+            <div class="panels">
+                <!-- PANEL 7 (Dashboard - All blocks collapsible on Desktop & Mobile) -->
+                <div class="panel active" id="panel7">
+                    <!-- Greeting Card -->
+                    <div class="dash-welcome-card">
+                        <div class="dash-collapse-hdr open" id="hdrDashWelcome" onclick="toggleSection('hdrDashWelcome', 'bodyDashWelcome')">
+                            <span>🏥 Welcome & Month Filter</span>
+                            <span class="sec-arrow">▶</span>
+                        </div>
+                        <div class="collapse-body open" id="bodyDashWelcome">
+                            <div class="welcome-top">
+                                <div class="welcome-icon-box">🏥</div>
+                                <div>
+                                    <h2 id="dashGreetingTitle">Good Morning!</h2>
+                                    <p id="dashGreetingSub">Welcome to Pharmacy</p>
+                                </div>
+                            </div>
+                            <div class="welcome-filters">
+                                <input type="month" id="dashMonthPicker" onchange="loadDashboard()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="dash-card-modern">
+                        <div class="dash-collapse-hdr open" id="hdrDashKpi" onclick="toggleSection('hdrDashKpi', 'bodyDashKpi')" style="margin-bottom:0; background:transparent; border:none; padding:2px 0;">
+                            <div class="cm-title">📌 Key Summary</div>
+                            <span class="sec-arrow">▶</span>
+                        </div>
+                        <div class="collapse-body open" id="bodyDashKpi" style="margin-top:12px;">
+                            <div class="dash-kpi-grid">
+                                <div class="kpi-card yellow-accent" onclick="switchPage('panel2', 'sub2_3', null)">
+                                    <div class="kpi-icon-circle">🛒</div>
+                                    <div class="kpi-info">
+                                        <div class="kpi-label">Today's Sales</div>
+                                        <div class="kpi-value" id="dashGrossIncome">ETB 0.00</div>
+                                    </div>
+                                </div>
+                                <div class="kpi-card slate-accent" onclick="switchPage('panel3', 'sub3_list', null)">
+                                    <div class="kpi-icon-circle">📦</div>
+                                    <div class="kpi-info">
+                                        <div class="kpi-label">Expenses</div>
+                                        <div class="kpi-value" id="dashTotalExpense">ETB 0.00</div>
+                                    </div>
+                                </div>
+                                <div class="kpi-card slate-accent">
+                                    <div class="kpi-icon-circle">📈</div>
+                                    <div class="kpi-info">
+                                        <div class="kpi-label">Profit</div>
+                                        <div class="kpi-value" id="dashNetProfit">ETB 0.00</div>
+                                    </div>
+                                </div>
+                                <div class="kpi-card yellow-accent" onclick="switchPage('panel4', 'sub4_2', null)">
+                                    <div class="kpi-icon-circle">⚠️</div>
+                                    <div class="kpi-info">
+                                        <div class="kpi-label">Low Stock</div>
+                                        <div class="kpi-value danger-text" id="dashLowStockCount">0 Items</div>
+                                    </div>
+                                </div>
+                                <div class="kpi-card yellow-accent" onclick="switchPage('panel4', 'sub4_2', null)">
+                                    <div class="kpi-icon-circle">⏳</div>
+                                    <div class="kpi-info">
+                                        <div class="kpi-label">Expired / Expiring</div>
+                                        <div class="kpi-value danger-text" id="dashExpiredCount">0 Items</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sales Overview Chart Card -->
+                    <div class="dash-card-modern">
+                        <div class="card-modern-header dash-collapse-hdr open" id="hdrDashSalesChart" onclick="toggleSection('hdrDashSalesChart', 'bodyDashSalesChart')" style="background:transparent; border:none; padding:2px 0; margin-bottom:0;">
+                            <div class="cm-title">📊 Sales Overview</div>
+                            <div class="cm-badges" onclick="event.stopPropagation()">
+                                <span class="tx-pill" id="dashTotalSalesCount">0 Tx</span>
+                                <span class="week-pill">This Month ⌄</span>
+                                <span class="sec-arrow" onclick="toggleSection('hdrDashSalesChart', 'bodyDashSalesChart')" style="cursor:pointer; margin-left:6px;">▶</span>
+                            </div>
+                        </div>
+                        <div class="collapse-body open" id="bodyDashSalesChart" style="margin-top:12px;">
+                            <div class="chart-container" style="height: 240px;">
+                                <canvas id="dailyChartCanvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Transactions Preview Card -->
+                    <div class="dash-card-modern">
+                        <div class="card-modern-header dash-collapse-hdr open" id="hdrDashRecentTx" onclick="toggleSection('hdrDashRecentTx', 'bodyDashRecentTx')" style="background:transparent; border:none; padding:2px 0; margin-bottom:0;">
+                            <div class="cm-title">🕒 Recent Transactions</div>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <a href="javascript:void(0)" class="see-all-link" onclick="event.stopPropagation(); switchPage('panel2', 'sub2_3', null)">See All →</a>
+                                <span class="sec-arrow">▶</span>
+                            </div>
+                        </div>
+                        <div class="collapse-body open" id="bodyDashRecentTx" style="margin-top:12px;">
+                            <div id="dashRecentTxList"></div>
+                        </div>
+                    </div>
+
+                    <!-- Expense Breakdown Chart -->
+                    <div class="dash-card-modern">
+                        <div class="card-modern-header dash-collapse-hdr open" id="hdrDashExpChart" onclick="toggleSection('hdrDashExpChart', 'bodyDashExpChart')" style="background:transparent; border:none; padding:2px 0; margin-bottom:0;">
+                            <div class="cm-title">🥧 Expense Breakdown Chart</div>
+                            <span class="sec-arrow">▶</span>
+                        </div>
+                        <div class="collapse-body open" id="bodyDashExpChart" style="margin-top:12px;">
+                            <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+                                <div style="flex: 1; min-width: 200px; height: 200px;"><canvas id="expensePieChartCanvas"></canvas></div>
+                                <div id="expenseLegend" style="flex: 1; min-width: 200px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 10 Tables -->
+                    <div class="dash-card-modern">
+                        <div class="card-modern-header dash-collapse-hdr open" id="hdrDashTop10" onclick="toggleSection('hdrDashTop10', 'bodyDashTop10')" style="background:transparent; border:none; padding:2px 0; margin-bottom:0;">
+                            <div class="cm-title">🏆 Top 10 Selling & Revenue Generating (This Month)</div>
+                            <span class="sec-arrow">▶</span>
+                        </div>
+                        <div class="collapse-body open" id="bodyDashTop10" style="margin-top:12px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;" class="responsive-table-container">
+                                <div>
+                                    <h4 style="font-size:14px; margin-bottom:10px; color:var(--primary);">🔥 Top 10 Selling (Qty)</h4>
+                                    <div id="topSellingWrapper">
+                                        <table class="data-table" style="width:100%;">
+                                            <thead><tr><th>Medicine</th><th>Qty Sold</th></tr></thead>
+                                            <tbody id="topSellingTableBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 style="font-size:14px; margin-bottom:10px; color:#f59e0b;">💰 Top 10 Revenue (ETB)</h4>
+                                    <div id="topRevenueWrapper">
+                                        <table class="data-table" style="width:100%;">
+                                            <thead><tr><th>Medicine</th><th>Revenue</th></tr></thead>
+                                            <tbody id="topRevenueTableBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL 1 (Medicine) -->
+                <div class="panel" id="panel1">
+                    <div class="sub-panel active" id="sub1_1">
+                        <div class="section-collapsible">
+                            <div class="section-header open" id="hdrMedList" onclick="toggleSection('hdrMedList','bodyMedList')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📋</span><span class="sec-title">Medicine List</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyMedList">
+                                <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                                    <input type="text" class="search-box" id="searchMedList" placeholder="🔍 Search by name or batch..." oninput="medPage=1; renderMedList()" style="flex: 1; min-width: 200px;">
+                                    <select id="filterTypeMed" onchange="medPage=1; renderMedList()" style="width: 180px;">
+                                        <option value="all">All Types</option>
+                                        <option value="medicine">💊 Medicine</option>
+                                        <option value="cosmetic">🧴 Cosmetics</option>
+                                        <option value="medical_equipment">🩺 Medical Equipment</option>
+                                        <option value="supplements">🧪 Supplements</option>
+                                        <option value="baby_care">👶 Baby Care</option>
+                                        <option value="home_personal_care">🏠 Home & Personal Care</option>
+                                    </select>
+
+                                </div>
+                                <div style="overflow-x: auto;">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Branch</th><th>Type</th><th>Category</th><th>Sub Cat</th>
+                                                <th>Item Name</th><th>Batch</th><th>Exp Date</th><th>Supplier</th>
+                                                <th>Cost</th><th>Price</th><th>Qty</th><th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="medTableBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="pagination-controls">
+                                    <div class="rows-per-page">
+                                        Show 
+                                        <select id="medRowsPerPage" onchange="medPage=1; renderMedList()">
+                                            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                        </select> entries
+                                    </div>
+                                    <div id="medPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button class="btn btn-outline" id="btnPrevMed" onclick="changeMedPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                        <button class="btn btn-outline" id="btnNextMed" onclick="changeMedPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub1_2">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrAddMed" onclick="toggleSection('hdrAddMed','bodyAddMed')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">➕</span><span class="sec-title">Add Medicine</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyAddMed">
+                                <div style="background:var(--bg); padding:16px; border-radius:8px; border:1px solid var(--border); margin-bottom:20px;">
+                                    <div class="dash-collapse-hdr open" id="hdrSingleMedEntry" onclick="toggleSection('hdrSingleMedEntry', 'bodySingleMedEntry')">
+                                        <span>Single Entry</span>
+                                        <span class="sec-arrow">▶</span>
+                                    </div>
+                                    <div class="collapse-body open" id="bodySingleMedEntry">
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                            <div>
+                                                <label class="field-label">📦 Type</label>
+                                                <select id="medType" onchange="onMedTypeChange()">
+                                                    <option value="medicine">💊 Medicine</option>
+                                                    <option value="cosmetic">🧴 Cosmetics</option>
+                                                    <option value="medical_equipment">🩺 Medical Equipment</option>
+                                                    <option value="supplements">🧪 Supplements</option>
+                                                    <option value="baby_care">👶 Baby Care</option>
+                                                    <option value="home_personal_care">🏠 Home & Personal Care</option>
+                                                </select>
+                                                
+                                                <label class="field-label">📁 Category</label>
+                                                <input list="categoryList" id="medCategory" placeholder="Type to search category..." onchange="loadSubcategoriesForSelectedCategory()">
+                                                <datalist id="categoryList"></datalist>
+                                                <label class="field-label">📂 Sub Category</label>
+                                                <input list="subCategoryList" id="medSubcategory" placeholder="Type to search subcategory...">
+                                                <datalist id="subCategoryList"></datalist>
+                                                <label class="field-label">💊 Item Name</label><input type="text" id="medName" placeholder="e.g. Paracetamol"> 
+                                                <label class="field-label">📷 Barcode (Optional)</label><input type="text" id="medBarcode" placeholder="Scan or type barcode..."> 
+                                            </div>
+                                            <div id="medicineOnlyFields">
+                                                <label class="field-label">🔢 Batch No <span id="lblBatchOpt" style="color:var(--text-muted); font-weight:400; font-size:11px;"></span></label><input type="text" id="medBatch">
+                                                <label class="field-label">📅 Exp Date <span id="lblExpiryOpt" style="color:var(--text-muted); font-weight:400; font-size:11px;"></span></label><input type="date" id="medExpiry">
+                                                <label class="field-label">🏭 Supplier <span id="lblSupplierOpt" style="color:var(--text-muted); font-weight:400; font-size:11px;"></span></label><input type="text" id="medSupplier">
+                                            </div>  
+                                        </div>
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top:15px;">
+                                            <div><label class="field-label">💰 Purchase Price</label><input type="number" id="medCost"></div>
+                                            <div><label class="field-label">🏷️ Sell Price</label><input type="number" id="medPrice"></div>
+                                            <div><label class="field-label">📦 Qty</label><input type="number" id="medQty"></div>
+                                        </div>
+                                        <button class="btn btn-success" id="btnSaveMed" style="width:auto; padding:12px 32px; float:right; margin-top:20px;" onclick="addMedicine()">💾 Save Medicine</button>
+                                        <div style="clear:both;"></div>
+                                    </div>
+                                </div>
+                                <div style="background:rgba(59, 130, 246, 0.05); padding:16px; border-radius:8px; border:1px solid rgba(59, 130, 246, 0.2);">
+                                    <div class="dash-collapse-hdr open" id="hdrCsvImportBox" onclick="toggleSection('hdrCsvImportBox', 'bodyCsvImportBox')" style="background:transparent; border:none; padding:2px 0; color:#3b82f6;">
+                                        <span>CSV Import (Excel)</span>
+                                        <span class="sec-arrow">▶</span>
+                                    </div>
+                                    <div class="collapse-body open" id="bodyCsvImportBox" style="margin-top:8px;">
+                                        <p style="font-size:12px; color:#3b82f6; margin-bottom:10px;">Upload an Excel (.xlsx/.xls) or CSV file with columns: <b>Branch, Type, Category, Subcategory, Item Name, Batch, Expiry, Supplier, Cost, Price, Qty</b><br><i style="color:#6b7280; font-size:11px;">(Batch, Expiry, Supplier ባዶ ከሆኑ በራሱ '-' ይሆናሉ)</i></p>
+                                        <input type="file" id="csvFileInput" accept=".csv,.xlsx,.xls" style="margin-bottom:10px; padding:10px; border:1px dashed #60a5fa; background:var(--card-bg);">
+                                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                            <button class="btn btn-primary" style="width:auto; padding:10px 24px; margin-top:0;" onclick="importCSV()">Import CSV</button>
+                                            <button class="btn btn-outline" id="btnUndoLastImport" style="width:auto; padding:10px 18px; margin-top:0; border-color:#ef4444; color:#ef4444; display:none;" onclick="undoLastImport()">↩️ Undo Last Import</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub1_3">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrCatMgr" onclick="toggleSection('hdrCatMgr','bodyCatMgr')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🗂️</span><span class="sec-title">Medicine Category & Subcategory</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyCatMgr">
+                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px; background:var(--bg); padding:16px; border-radius:8px; border:1px solid var(--border);">
+                                    <div>
+                                        <label class="field-label" style="margin-top:0;">Main Category</label>
+                                        <input type="text" id="newCat" placeholder="e.g. Antibiotics">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" style="margin-top:0;">Sub Category (Optional)</label>
+                                        <input type="text" id="newSubCatDirect" placeholder="e.g. Tablets">
+                                    </div>
+                                    <div style="grid-column: 1 / -1;">
+                                        <button class="btn btn-primary" style="width:auto; padding:10px 24px; float:right;" onclick="addCategoryWithSub()">+ Add Category</button>
+                                        <div style="clear:both;"></div>
+                                    </div>
+                                </div>
+                                <div style="overflow-x: auto;">
+                                    <table class="data-table">
+                                        <thead><tr><th>Category Name</th><th>Sub Categories</th><th>Action</th></tr></thead>
+                                        <tbody id="catTableBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="pagination-controls">
+                                    <div class="rows-per-page">
+                                        Show 
+                                        <select id="catRowsPerPage" onchange="catPage=1; renderCategoryList()">
+                                            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                        </select> entries
+                                    </div>
+                                    <div id="catPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button class="btn btn-outline" id="btnPrevCat" onclick="changeCatPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                        <button class="btn btn-outline" id="btnNextCat" onclick="changeCatPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL 2 (Sales - POS Cart & Products collapsible on Desktop & Mobile) -->
+                <div class="panel" id="panel2">
+                    <div class="sub-panel active" id="sub2_1">
+                        <div class="pos-layout">
+                            <div class="pos-cart">
+                                <div class="dash-collapse-hdr open" id="hdrPosCart" onclick="toggleSection('hdrPosCart', 'bodyPosCart')" style="margin:10px 10px 0;">
+                                    <span>🛒 Cart & Checkout</span>
+                                    <span class="sec-arrow">▶</span>
+                                </div>
+                                <div class="collapse-body open" id="bodyPosCart">
+                                    <div class="pos-cart-header">
+                                        <div>
+                                            <label class="field-label" style="margin-top:0;">📅 Date</label><input type="date" id="sellDate" style="padding:8px;">
+                                        </div>
+                                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                                            <div><label class="field-label" style="margin-top:0;">💳 Payment</label><select id="sellPaymentMethod" onchange="toggleCreditFields()" style="padding:8px;"><option value="cash">💵 Cash</option><option value="transfer">🏦 Transfer</option><option value="credit">📝 Credit</option></select></div>
+                                            <div><label class="field-label" style="margin-top:0;">🧾 Receipt (Opt)</label><input type="text" id="sellReceipt" style="padding:8px;"></div>
+                                        </div>
+                                        <div id="creditFields" style="display:none; margin-top:10px; padding:10px; background:rgba(245, 158, 11, 0.1); border:1px solid rgba(245, 158, 11, 0.3); border-radius:8px;">
+                                            <label class="field-label">🏪 Customer Name</label>
+                                            <input list="saleCustomerList" id="sellCreditCustomer" placeholder="Type customer name..." style="margin-bottom:8px;">
+                                            <datalist id="saleCustomerList"></datalist>
+                                            <label class="field-label">💰 Paid Amount (Partial)</label>
+                                            <input type="number" id="sellCreditPaid" placeholder="0.00 (0 for full credit)">
+                                        </div>
+                                    </div>
+                                    <div class="pos-cart-items" id="cartList"></div>
+                                    <div class="pos-cart-footer">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                                            <span style="font-size:16px; font-weight:700; color:var(--text-main);">Total:</span>
+                                            <span id="cartTotal" style="font-size:24px; font-weight:800; color:var(--primary);">0.00 ETB</span>
+                                        </div>
+                                        <button class="btn btn-success" style="padding:16px; font-size:16px;" onclick="completeSale(event)">💸 Complete Sale</button>
+                                        <button class="btn btn-danger" style="margin-top:8px; background:#6b7280;" onclick="clearCart()">🗑️ Clear Cart</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pos-products">
+                                <div class="dash-collapse-hdr open" id="hdrPosProducts" onclick="toggleSection('hdrPosProducts', 'bodyPosProducts')" style="margin:10px 10px 0;">
+                                    <span>💊 Available Products</span>
+                                    <span class="sec-arrow">▶</span>
+                                </div>
+                                <div class="collapse-body open" id="bodyPosProducts">
+                                    <div class="pos-products-header">
+                                        <div style="display:flex; gap:10px;">
+                                            <input type="text" id="searchSellInput" placeholder="🔍 Search Product by name or barcode..." oninput="posPage=1; renderSellProducts()" style="font-size:16px; padding:12px 16px; flex:1;">
+                                            <button class="btn btn-primary" onclick="startScanner()" style="width:auto; margin-top:0; padding:0 20px;">📷 Scan</button>
+                                        </div>
+                                        <div id="categoryFilters" style="display:flex; gap:8px; margin-top:12px; overflow-x:auto; padding-bottom:4px;"></div>
+                                    </div>
+                                    <div class="pos-products-grid" id="sellProductList"></div>
+                                    <div class="pos-pagination" style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-top:1px solid var(--border); background:var(--bg); flex-shrink:0; gap:10px;">
+                                        <div style="font-size:12px; color:var(--text-muted);" id="posPageInfo">Page 1 of 1</div>
+                                        <div style="display:flex; gap:8px;">
+                                            <button class="btn btn-outline" id="btnPrevPos" onclick="changePosPage(-1)" style="width:auto; margin-top:0; padding:6px 14px; font-size:13px;">⬅️ Prev</button>
+                                            <button class="btn btn-outline" id="btnNextPos" onclick="changePosPage(1)" style="width:auto; margin-top:0; padding:6px 14px; font-size:13px;">Next ➡️</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub2_2">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrQuickSale" onclick="toggleSection('hdrQuickSale','bodyQuickSale')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">⚡</span><span class="sec-title">Quick Sale</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyQuickSale">
+                                <div class="info-banner" style="background:rgba(59, 130, 246, 0.1); color:#3b82f6; padding:12px; border-radius:8px; margin-bottom:16px; font-size:13px;">💡 Record total income directly.</div>
+                                <div style="background:var(--bg); padding:16px; border-radius:8px; border:1px solid var(--border); margin-bottom:20px;">
+                                    <div class="dash-collapse-hdr open" id="hdrQuickSingle" onclick="toggleSection('hdrQuickSingle', 'bodyQuickSingle')">
+                                        <span>Single Entry</span>
+                                        <span class="sec-arrow">▶</span>
+                                    </div>
+                                    <div class="collapse-body open" id="bodyQuickSingle">
+                                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                            <div>
+                                                <label class="field-label">📦 Type</label>
+                                                <select id="quickType">
+                                                    <option value="medicine">💊 Medicine</option>
+                                                    <option value="cosmetic">🧴 Cosmetics</option>
+                                                    <option value="medical_equipment">🩺 Medical Equipment</option>
+                                                    <option value="supplements">🧪 Supplements</option>
+                                                    <option value="baby_care">👶 Baby Care</option>
+                                                    <option value="home_personal_care">🏠 Home & Personal Care</option>
+                                                </select>
+                                                
+                                                <label class="field-label">📅 Date</label><input type="date" id="quickDate">
+                                            </div>
+                                            <div>
+                                                <label class="field-label">💰 Amount</label><input type="number" id="quickAmount" placeholder="0.00">
+                                                <button class="btn btn-success" style="width:auto; padding:12px 32px; float:right; margin-top:36px;" onclick="addQuickSale()">+ Add Income</button>
+                                                <div style="clear:both;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="background:rgba(245, 158, 11, 0.1); padding:16px; border-radius:8px; border:1px solid rgba(245, 158, 11, 0.3);">
+                                    <div class="dash-collapse-hdr open" id="hdrQuickBulk" onclick="toggleSection('hdrQuickBulk', 'bodyQuickBulk')" style="background:transparent; border:none; padding:2px 0; color:#d97706;">
+                                        <span>Bulk Entry (Multiple Sales)</span>
+                                        <span class="sec-arrow">▶</span>
+                                    </div>
+                                    <div class="collapse-body open" id="bodyQuickBulk" style="margin-top:8px;">
+                                        <div style="margin-bottom:10px;">
+                                            <label class="field-label">📅 Date</label><input type="date" id="quickBulkDate">
+                                        </div>
+                                        <datalist id="bulkMedList"></datalist>
+                                        <div id="bulkEntryRows" style="margin-bottom:10px;"></div>
+                                        <button class="btn btn-outline" style="width:auto; margin-bottom:10px; font-size:13px;" onclick="addBulkRow()">+ Add Row</button>
+                                        <button class="btn btn-warning" style="width:auto; padding:12px 32px; float:right;" onclick="saveBulkSales()">Save All Sales</button>
+                                        <div style="clear:both;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub2_3">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrSalesHistory" onclick="toggleSection('hdrSalesHistory','bodySalesHistory')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📜</span><span class="sec-title">Sales History</span></div>
+                            </div>
+                            <div class="section-body open" id="bodySalesHistory">
+                                <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+                                    <select id="filterSalesHistory" onchange="salesHistPage=1; renderSalesHistory()" style="flex:1; min-width:150px;">
+                                        <option value="all">All Sales</option><option value="detail">🛒 Detail Sales</option><option value="quick">⚡ Quick Sales</option>
+                                    </select>
+
+                                    <input type="date" id="filterStartDate" onchange="salesHistPage=1; renderSalesHistory()" style="width:150px;" title="Start Date">
+                                    <input type="date" id="filterEndDate" onchange="salesHistPage=1; renderSalesHistory()" style="width:150px;" title="End Date">
+                                    <button class="btn btn-danger" style="width:auto; margin-top:0; padding:10px 16px; font-size:13px;" onclick="clearAllSales()">🗑️ Clear All</button>
+                                </div>
+                                <div id="salesHistoryList"></div>
+                                <div class="pagination-controls">
+                                    <div class="rows-per-page">
+                                        Show 
+                                        <select id="salesHistRowsPerPage" onchange="salesHistPage=1; renderSalesHistory()">
+                                            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                        </select> entries
+                                    </div>
+                                    <div id="salesHistPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button class="btn btn-outline" id="btnPrevSalesHist" onclick="changeSalesHistPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                        <button class="btn btn-outline" id="btnNextSalesHist" onclick="changeSalesHistPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div> 
+
+                <!-- PANEL 3 (Expenses) -->
+                <div class="panel" id="panel3">
+                    <div class="sub-panel active" id="sub3_1">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrAddExp" onclick="toggleSection('hdrAddExp','bodyAddExp')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💸</span><span class="sec-title">Daily Expense</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyAddExp">
+                                <div>
+                                    <label class="field-label">📁 Category</label><select id="expCat"></select>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                    <div><label class="field-label">💰 Amount</label><input type="number" id="expAmount"></div>
+                                    <div><label class="field-label">📅 Date</label><input type="date" id="expDate"></div>
+                                </div>
+                                <label class="field-label">📝 Note</label><input type="text" id="expNote">
+                                <button class="btn btn-danger" id="btnSaveExp" style="width:auto; padding:12px 32px; float:right; margin-top:20px;" onclick="addExpense()">💾 Save Expense</button>
+                                <div style="clear:both;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub3_2">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrFixedExp" onclick="toggleSection('hdrFixedExp','bodyFixedExp')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🏢</span><span class="sec-title">Fixed Expense</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyFixedExp">
+                                <div>
+                                    <label class="field-label">📁 Category</label><select id="fixCat"></select>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                    <div><label class="field-label">💰 Amount</label><input type="number" id="fixAmount"></div>
+                                    <div><label class="field-label">📅 Month</label><input type="month" id="fixMonth"></div>
+                                </div>
+                                <label class="field-label">📝 Note</label><input type="text" id="fixNote">
+                                <button class="btn btn-warning" id="btnSaveFixExp" style="width:auto; padding:12px 32px; float:right; margin-top:20px;" onclick="addFixedExpense()">💾 Save Expense</button>
+                                <div style="clear:both;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub3_list">
+                        <div class="section-collapsible">
+                            <div class="section-header open" id="hdrExpenseList" onclick="toggleSection('hdrExpenseList','bodyExpenseList')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📋</span><span class="sec-title">All Expenses List</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyExpenseList">
+                                <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border);">
+                                    <select id="listFilterType" onchange="renderAllExpensesList()" style="flex:1; min-width:150px;">
+                                        <option value="all">All Types</option>
+                                        <option value="daily">📅 Daily Expenses</option>
+                                        <option value="fixed">🏢 Fixed Expenses</option>
+                                    </select>
+
+                                    <select id="listFilterCategory" onchange="renderAllExpensesList()" style="flex:1; min-width:150px;">
+                                        <option value="all">All Categories</option>
+                                    </select>
+                                    <input type="date" id="listFilterDate" onchange="renderAllExpensesList()" style="flex:1;" title="Filter by Date (Daily)">
+                                    <input type="month" id="listFilterMonth" onchange="renderAllExpensesList()" style="flex:1;" title="Filter by Month (Fixed)">
+                                </div>
+                                <div id="allExpensesListDisplay"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub3_3">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrExpCatMgr" onclick="toggleSection('hdrExpCatMgr','bodyExpCatMgr')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🗂️</span><span class="sec-title">Expense Category</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyExpCatMgr">
+                                <div style="display:flex; gap:10px; margin-bottom:20px;">
+                                    <input type="text" id="newExpCat" placeholder="New Expense Category">
+                                    <button class="btn btn-primary" style="width:auto; margin-top:0; padding:0 16px;" onclick="addExpCategory()">+ Add</button>
+                                </div>
+                                <div class="cat-tags" id="expCatListDisplay"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div> 
+
+                <!-- PANEL 4 (Inventory) -->
+                <div class="panel" id="panel4">
+                    <div class="sub-panel active" id="sub4_1">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrInventory" onclick="toggleSection('hdrInventory','bodyInventory')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📦</span><span class="sec-title">Inventory List</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyInventory">
+                                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-bottom:20px;">
+                                    <div class="summary-box blue" style="margin-bottom:0; padding:15px;"><div class="label">Total Purchased Qty</div><div class="value" id="totalPurchasedQty" style="font-size:22px;">0</div></div>
+                                    <div class="summary-box green" style="margin-bottom:0; padding:15px;"><div class="label">Total Purchased Value</div><div class="value" id="totalPurchasedValue" style="font-size:22px;">0.00</div></div>
+                                    <div class="summary-box green" style="margin-bottom:0; padding:15px;"><div class="label">Total Sold Qty</div><div class="value" id="totalSoldQty" style="font-size:22px;">0</div></div>
+                                    <div class="summary-box red" style="margin-bottom:0; padding:15px;"><div class="label">Remaining Qty</div><div class="value" id="totalRemainingQty" style="font-size:22px;">0</div></div>
+                                </div>
+                                <div class="no-print" style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+                                    <input type="text" class="search-box" id="searchInventory" placeholder="🔍 Search by name or batch..." oninput="invPage=1; loadInventory()" style="flex:1;">
+                                    <select id="filterTypeInv" onchange="invPage=1; loadInventory()" style="width:160px;">
+                                        <option value="all">All Types</option>
+                                        <option value="medicine">💊 Medicine</option>
+                                        <option value="cosmetic">🧴 Cosmetics</option>
+                                        <option value="medical_equipment">🩺 Medical Equipment</option>
+                                        <option value="supplements">🧪 Supplements</option>
+                                        <option value="baby_care">👶 Baby Care</option>
+                                        <option value="home_personal_care">🏠 Home & Personal Care</option>
+                                    </select>
+                                    <select id="filterCategoryInv" onchange="invPage=1; loadInventory()" style="width:160px;">
+                                        <option value="all">All Categories</option>
+                                    </select>
+
+                                </div>
+                                <div id="inventoryList"></div>
+                                <div class="summary-box green" style="margin-top:20px;">
+                                    <div class="label">Total Inventory Value</div>
+                                    <div class="value" id="invTotalValue">0.00 <small>ETB</small></div>
+                                </div>
+                                <div class="pagination-controls">
+                                    <div class="rows-per-page">
+                                        Show 
+                                        <select id="invRowsPerPage" onchange="invPage=1; loadInventory()">
+                                            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                        </select> entries
+                                    </div>
+                                    <div id="invPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button class="btn btn-outline" id="btnPrevInv" onclick="changeInvPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                        <button class="btn btn-outline" id="btnNextInv" onclick="changeInvPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub4_2">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrExpiryList" onclick="toggleSection('hdrExpiryList','bodyExpiryList')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">⚠️</span><span class="sec-title">Expiry & Low Stock Alerts</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyExpiryList">
+                                <div style="display:flex; gap:12px; margin-bottom:20px;">
+                                    <input type="text" class="search-box" id="searchExpiry" placeholder="🔍 Search..." oninput="loadInventory()" style="flex:1;">
+
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                    <div>
+                                        <div class="dash-collapse-hdr open" id="hdrExpSubList" onclick="toggleSection('hdrExpSubList', 'bodyExpSubList')" style="color:#f59e0b;">
+                                            <span>Expiring Soon / Expired</span>
+                                            <span class="sec-arrow">▶</span>
+                                        </div>
+                                        <div class="collapse-body open" id="bodyExpSubList">
+                                            <div id="expiryListDisplay"></div>
+                                            <div class="pagination-controls">
+                                                <div id="expPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                                <div style="display:flex; gap:8px;">
+                                                    <button class="btn btn-outline" id="btnPrevExp" onclick="changeExpPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:12px;">⬅️</button>
+                                                    <button class="btn btn-outline" id="btnNextExp" onclick="changeExpPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:12px;">➡️</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="dash-collapse-hdr open" id="hdrLowSubList" onclick="toggleSection('hdrLowSubList', 'bodyLowSubList')" style="color:#ef4444;">
+                                            <span>Low Stock</span>
+                                            <span class="sec-arrow">▶</span>
+                                        </div>
+                                        <div class="collapse-body open" id="bodyLowSubList">
+                                            <div id="lowStockListDisplay"></div>
+                                            <div class="pagination-controls">
+                                                <div id="lowPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                                <div style="display:flex; gap:8px;">
+                                                    <button class="btn btn-outline" id="btnPrevLow" onclick="changeLowPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:12px;">⬅️</button>
+                                                    <button class="btn btn-outline" id="btnNextLow" onclick="changeLowPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:12px;">➡️</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub4_3">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrStockAdjust" onclick="toggleSection('hdrStockAdjust','bodyStockAdjust')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🔧</span><span class="sec-title">Stock Adjust (Qty & Price)</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyStockAdjust">
+                                <div>
+                                    <label class="field-label">🔍 Search Item (Name/Batch)</label>
+                                    <input type="text" id="adjustSearchInput" placeholder="Type to search..." oninput="populateAdjustMedSelect()" style="margin-bottom: 8px;">
+                                    <label class="field-label">📦 Select Item</label>
+                                    <select id="adjustMedId"></select>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                    <div><label class="field-label">🔢 New Qty</label><input type="number" id="adjustQty" placeholder="Leave empty to keep current"></div>
+                                    <div><label class="field-label">🏷️ New Sell Price</label><input type="number" id="adjustPrice" placeholder="Leave empty to keep current"></div>
+                                </div>
+                                <label class="field-label">📝 Reason</label><input type="text" id="adjustReason">
+                                <button class="btn btn-warning" style="width:auto; padding:12px 32px; float:right; margin-top:20px;" onclick="adjustStock()">🔧 Adjust Stock</button>
+                                <div style="clear:both;"></div>
+                                <div id="stockTransferSection" style="margin-top:40px; border-top:1px dashed var(--border); padding-top:20px;">
+                                    <div class="dash-collapse-hdr open" id="hdrStockTransfer" onclick="toggleSection('hdrStockTransfer', 'bodyStockTransfer')">
+                                        <span>🔄 Transfer to another branch</span>
+                                        <span class="sec-arrow">▶</span>
+                                    </div>
+                                    <div class="collapse-body open" id="bodyStockTransfer">
+                                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                            <div><label class="field-label">From Branch</label><select id="transferFromBranch" onchange="populateTransferMedSelect()"></select></div>
+                                            <div><label class="field-label">To Branch</label><select id="transferToBranch"></select></div>
+                                        </div>
+                                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                            <div>
+                                                <label class="field-label">🔍 Search Item (Name/Batch)</label>
+                                                <input type="text" id="transferSearchInput" placeholder="Type to search..." oninput="populateTransferMedSelect()" style="margin-bottom: 8px;">
+                                                <label class="field-label">📦 Select Item</label>
+                                                <select id="transferMedId"></select>
+                                            </div>
+                                            <div><label class="field-label">🔢 Transfer Qty</label><input type="number" id="transferQty" placeholder="Quantity to move"></div>
+                                        </div>
+                                        <button class="btn btn-primary" style="width:auto; padding:12px 32px; float:right; margin-top:20px;" onclick="transferStock()">🔄 Transfer Stock</button>
+                                        <div style="clear:both;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub4_4">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrPurchaseHist" onclick="toggleSection('hdrPurchaseHist','bodyPurchaseHist')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📥</span><span class="sec-title">Purchase History (Restock)</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyPurchaseHist">
+                                <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+                                    <input type="text" class="search-box" id="searchPurchaseHist" placeholder="🔍 Search by item, batch or supplier..." oninput="purchaseHistPage=1; renderPurchaseHistory()" style="flex:1;">
+                                </div>
+                                <div id="purchaseHistoryList" class="responsive-table-container"></div>
+                                <div class="pagination-controls" style="margin-top:15px;">
+                                    <div class="rows-per-page">
+                                        Show 
+                                        <select id="purchaseHistRowsPerPage" onchange="purchaseHistPage=1; renderPurchaseHistory()">
+                                            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                        </select> entries
+                                    </div>
+                                    <div id="purchaseHistPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button class="btn btn-outline" id="btnPrevPurchaseHist" onclick="changePurchaseHistPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                        <button class="btn btn-outline" id="btnNextPurchaseHist" onclick="changePurchaseHistPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub4_5">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrReorder" onclick="toggleSection('hdrReorder','bodyReorder')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🛒</span><span class="sec-title">Auto Re-order (Purchase Order)</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyReorder">
+                                <div style="background:rgba(59, 130, 246, 0.1); color:#3b82f6; padding:12px; border-radius:8px; margin-bottom:16px; font-size:13px;">
+                                    💡 ይህ ገጽ ክምችታቸው አናሳ የሆኑ ወይም ያለቁ መድኃኒቶችን ለይቶ ያሳያል። ለሻጮች (Suppliers) የግዢ ትዕዛዝ በPDF ለማውረድ ይጠቀሙበት።
+                                </div>
+                                <div style="margin-bottom: 16px; display:flex; gap:10px; flex-wrap:wrap;">
+                                    <select id="reorderSupplierFilter" onchange="reorderPage=1; renderAutoReorder()" style="flex:1; padding:10px;">
+                                        <option value="all">🏭 All Suppliers</option>
+                                    </select>
+                                </div>
+                                <div class="responsive-table-container" id="reorderTableWrapper">
+                                    <table class="data-table" id="reorderTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Item Name</th>
+                                                <th>Batch</th>
+                                                <th>Supplier</th>
+                                                <th>Current Qty</th>
+                                                <th>Order Qty</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="reorderTableBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="pagination-controls" style="margin-top:15px; margin-bottom:15px;">
+                                    <div class="rows-per-page">
+                                        Show 
+                                        <select id="reorderRowsPerPage" onchange="reorderPage=1; renderAutoReorder()">
+                                            <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                        </select> entries
+                                    </div>
+                                    <div id="reorderPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                    <div style="display:flex; gap:8px;">
+                                        <button class="btn btn-outline" id="btnPrevReorder" onclick="changeReorderPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                        <button class="btn btn-outline" id="btnNextReorder" onclick="changeReorderPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary" style="margin-top:20px; width:auto; float:right; background:#dc2626;" onclick="downloadPurchaseOrderPDF()">📥 Download as PDF</button>
+                                <div style="clear:both;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL 8 (Reports) -->
+                <div class="panel" id="panel8">
+                    <div class="sub-panel active" id="sub8_1">
+                         <div class="section-collapsible">
+                            <div class="section-header open no-print" id="hdrRepMain" onclick="toggleSection('hdrRepMain','bodyRepMain')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📄</span><span class="sec-title">Generate Report</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyRepMain">
+                                <div class="no-print" style="background:var(--card-bg); padding:20px; border-radius:12px; border:1px solid var(--border); margin-bottom:20px;">
+                                    <label class="field-label">Report Type</label>
+                                    <select id="reportTypeSelect" onchange="toggleReportDatePickers()">
+                                        <option value="daily">Daily</option>
+                                        <option value="weekly">Weekly</option>
+                                        <option value="monthly">Monthly</option>
+                                        <option value="quarterly">Quarterly (3 Months)</option>
+                                        <option value="semiannual">Semi-Annual (6 Months)</option>
+                                        <option value="yearly">Yearly</option>
+                                    </select>
+
+                                    <div id="repDateDiv" style="display:none; margin-top:12px;"><label class="field-label">Date</label><input type="date" id="repDateInput" onchange="generateReport()"></div>
+                                    <div id="repMonthDiv" style="display:none; margin-top:12px;"><label class="field-label">Month</label><input type="month" id="repMonthInput" onchange="generateReport()"></div>
+                                    <button class="btn btn-success" style="margin-top:20px; padding: 12px;" onclick="previewAndPrintReport()">🖨️ Print / Preview Report</button>
+                                    <button class="btn btn-primary" style="margin-top:10px; padding: 12px; background:#059669;" onclick="exportReportToCSV()">📥 Download as Excel (CSV)</button> 
+                                </div>
+                                <div id="reportDisplayArea" style="display:none;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub8_2">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrDaily" onclick="toggleSection('hdrDaily','bodyDaily')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📅</span><span class="sec-title">Daily Report</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyDaily">
+                                <div style="margin-bottom:20px;">
+                                    <label class="field-label">Date</label><input type="date" id="dailyReportDate" onchange="dailyPage=1; loadDailyReport()">
+                                </div>
+                                <div class="dash-grid" style="margin-bottom:20px; grid-template-columns: repeat(3,1fr);">
+                                    <div class="summary-box green"><div class="label">Revenue</div><div class="value" id="dailyTotalRevenue">0.00</div></div>
+                                    <div class="summary-box red"><div class="label">Expense</div><div class="value" id="dailyTotalExpense">0.00</div></div>
+                                    <div class="summary-box blue"><div class="label">Profit</div><div class="value" id="dailyNetProfit">0.00</div></div>
+                                </div>
+                                <div class="dash-collapse-hdr open" id="hdrDailyPay" onclick="toggleSection('hdrDailyPay', 'bodyDailyPay')">
+                                    <span>Payment Methods</span>
+                                    <span class="sec-arrow">▶</span>
+                                </div>
+                                <div class="collapse-body open" id="bodyDailyPay">
+                                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px;">
+                                        <div style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                                            <div style="font-size:12px; color:var(--text-muted);">💵 Cash</div>
+                                            <div id="dailyCash" style="font-size:18px; font-weight:800; color:var(--text-main);">0.00</div>
+                                        </div>
+                                        <div style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                                            <div style="font-size:12px; color:var(--text-muted);">🏦 Transfer</div>
+                                            <div id="dailyTransfer" style="font-size:18px; font-weight:800; color:var(--text-main);">0.00</div>
+                                        </div>
+                                        <div style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                                            <div style="font-size:12px; color:var(--text-muted);">📝 Credit</div>
+                                            <div id="dailyCredit" style="font-size:18px; font-weight:800; color:var(--text-main);">0.00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="section-collapsible" style="box-shadow:none; border:1px solid var(--border);">
+                                    <div class="section-header" id="hdrDailySales" onclick="toggleSection('hdrDailySales','bodyDailySales')"><div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🛒</span><span class="sec-title">Sales Details</span></div></div>
+                                    <div class="section-body" id="bodyDailySales">
+                                        <input type="text" class="search-box" id="searchDailySales" placeholder="🔍 Search..." oninput="dailyPage=1; loadDailyReport()">
+                                        <div id="dailySalesList"></div>
+                                        <div class="pagination-controls">
+                                            <div class="rows-per-page">
+                                                Show 
+                                                <select id="dailyRowsPerPage" onchange="dailyPage=1; loadDailyReport()">
+                                                    <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                                </select> entries
+                                            </div>
+                                            <div id="dailyPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                            <div style="display:flex; gap:8px;">
+                                                <button class="btn btn-outline" id="btnPrevDaily" onclick="changeDailyPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                                <button class="btn btn-outline" id="btnNextDaily" onclick="changeDailyPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div> 
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sub-panel" id="sub8_3">
+                         <div class="section-collapsible">
+                            <div class="section-header open" id="hdrMonthly" onclick="toggleSection('hdrMonthly','bodyMonthly')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📆</span><span class="sec-title">Monthly Report</span></div>
+                            </div>
+                            <div class="section-body open" id="bodyMonthly">
+                                <div style="margin-bottom:20px;">
+                                    <label class="field-label">Month</label><input type="month" id="monthlyReportMonth" onchange="monthlyPage=1; loadMonthlyReport()">
+                                </div>
+                                <div class="dash-grid" style="margin-bottom:20px; grid-template-columns: repeat(3,1fr);">
+                                    <div class="summary-box green"><div class="label">Revenue</div><div class="value" id="monthlyTotalRevenue">0.00</div></div>
+                                    <div class="summary-box red"><div class="label">Expenses</div><div class="value" id="monthlyTotalExpense">0.00</div></div>
+                                    <div class="summary-box blue"><div class="label">Profit</div><div class="value" id="monthlyNetProfit">0.00</div></div>
+                                </div>
+                                <div class="dash-collapse-hdr open" id="hdrMonthlyPay" onclick="toggleSection('hdrMonthlyPay', 'bodyMonthlyPay')">
+                                    <span>Payment Methods</span>
+                                    <span class="sec-arrow">▶</span>
+                                </div>
+                                <div class="collapse-body open" id="bodyMonthlyPay">
+                                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px;">
+                                        <div style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                                            <div style="font-size:12px; color:var(--text-muted);">💵 Cash</div>
+                                            <div id="monthlyCash" style="font-size:18px; font-weight:800; color:var(--text-main);">0.00</div>
+                                        </div>
+                                        <div style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                                            <div style="font-size:12px; color:var(--text-muted);">🏦 Transfer</div>
+                                            <div id="monthlyTransfer" style="font-size:18px; font-weight:800; color:var(--text-main);">0.00</div>
+                                        </div>
+                                        <div style="background:var(--bg); padding:12px; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                                            <div style="font-size:12px; color:var(--text-muted);">📝 Credit</div>
+                                            <div id="monthlyCredit" style="font-size:18px; font-weight:800; color:var(--text-main);">0.00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="section-collapsible" style="box-shadow:none; border:1px solid var(--border);">
+                                    <div class="section-header" id="hdrMonthlySales" onclick="toggleSection('hdrMonthlySales','bodyMonthlySales')"><div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🛒</span><span class="sec-title">Sales Details</span></div></div>
+                                    <div class="section-body" id="bodyMonthlySales">
+                                        <input type="text" class="search-box" id="searchMonthlySales" placeholder="🔍 Search..." oninput="monthlyPage=1; loadMonthlyReport()">
+                                        <div id="monthlySalesList"></div>
+                                        <div class="pagination-controls">
+                                            <div class="rows-per-page">
+                                                Show 
+                                                <select id="monthlyRowsPerPage" onchange="monthlyPage=1; loadMonthlyReport()">
+                                                    <option value="10">10</option><option value="25">25</option><option value="50">50</option>
+                                                </select> entries
+                                            </div>
+                                            <div id="monthlyPageInfo" style="font-size:13px; color:#6b7280;">Page 1 of 1</div>
+                                            <div style="display:flex; gap:8px;">
+                                                <button class="btn btn-outline" id="btnPrevMonthly" onclick="changeMonthlyPage(-1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">⬅️ Prev</button>
+                                                <button class="btn btn-outline" id="btnNextMonthly" onclick="changeMonthlyPage(1)" style="width:auto; margin-top:0; padding:6px 12px; font-size:13px;">Next ➡️</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL 9 (Settings) -->
+                <div class="panel" id="panel9">
+                    <div class="settings-container" style="max-width: 100%; margin: 0 auto;">
+                        <div class="section-collapsible" style="background: transparent; border: none; box-shadow: none; overflow: visible;">
+                            <div class="section-header open" id="hdrSettingsMain" style="background: var(--card-bg); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm);" onclick="toggleSection('hdrSettingsMain','bodySettings')">
+                                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">⚙️</span><span class="sec-title">Settings</span></div>
+                            </div>
+                            <div class="section-body open" id="bodySettings" style="background: var(--panel-bg);">
+                                    
+                                    <!-- PHARMACY INFO -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrPhName" onclick="toggleSection('hdrPhName','bodyPhName')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🏥</span><span class="sec-title">Pharmacy Info</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyPhName">
+                                            <label class="field-label">Pharmacy Name</label>
+                                            <div class="input-group"><i>🏥</i><input type="text" id="settingPhName" placeholder="e.g. HaniTech Pharmacy"></div>
+                                            <label class="field-label">Phone Number</label>
+                                            <div class="input-group"><i>📞</i><input type="text" id="settingPhPhone" placeholder="+251 ..."></div>
+                                            <button class="btn btn-primary" onclick="savePharmacyInfo()">💾 Save Info</button>
+                                        </div>
+                                    </div>
+                                
+                                    <!-- EMPLOYEE MANAGEMENT -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrEmployeeMgr" onclick="toggleSection('hdrEmployeeMgr','bodyEmployeeMgr')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">👥</span><span class="sec-title">Employee Management</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyEmployeeMgr">
+                                            <div style="background: var(--bg); padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 20px;">
+                                                <div class="dash-collapse-hdr open" id="hdrAddEmpForm" onclick="toggleSection('hdrAddEmpForm','bodyAddEmpForm')">
+                                                    <span id="empFormTitle" style="color: var(--primary);">➕ Add New Employee</span>
+                                                    <span class="sec-arrow">▶</span>
+                                                </div>
+                                                <div class="collapse-body open" id="bodyAddEmpForm">
+                                                    <input type="hidden" id="editEmpId">
+                                                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                                        <div><label class="field-label" for="empEmail">📧 Email</label><input type="email" id="empEmail" placeholder="employee@pharmacy.com"></div>
+                                                        <div><label class="field-label" for="empPassword">🔒 Password</label><input type="password" id="empPassword" placeholder="Min 6 characters"></div>
+                                                        <div>
+                                                            <label class="field-label" for="empRole">👤 Role</label>
+                                                            <select id="empRole">
+                                                                <option value="employee">👤 Employee</option>
+                                                                <option value="manager">🎯 Manager</option>
+                                                                <option value="accountant">📊 Accountant</option>
+                                                            </select>
+                                                        </div>
+                                                        <div id="empBranchWrapper">
+                                                            <label class="field-label" for="empBranch">🏢 Assigned Branch</label>
+                                                            <select id="empBranch"></select>
+                                                        </div>
+                                                    </div>
+                                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 15px; padding: 10px; background: rgba(16, 185, 129, 0.05); border-radius: 8px;">
+                                                        <div>
+                                                            <div style="font-weight:600; font-size:13px;">View All Branches</div>
+                                                            <div style="font-size:11px; color:var(--text-muted);">Allow this user to see data from all branches.</div>
+                                                        </div>
+                                                        <label class="toggle-switch"><input type="checkbox" id="empViewAllBranches" onchange="toggleEmpBranchField()"><span class="slider"></span></label>
+                                                    </div>
+                                                    <div style="display:flex; gap: 10px; margin-top:15px; justify-content: flex-end;">
+                                                        <button class="btn btn-outline" style="width:auto; padding:10px 24px; margin-top:0; display:none;" onclick="resetEmployeeForm()" id="btnCancelEdit">Cancel</button>
+                                                        <button class="btn btn-success" style="width:auto; padding:10px 24px; margin-top:0;" onclick="saveEmployee()" id="btnSaveEmp">➕ Create Employee</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="dash-collapse-hdr open" id="hdrCurEmpList" onclick="toggleSection('hdrCurEmpList','bodyCurEmpList')">
+                                                <span>📋 Current Employees</span>
+                                                <span class="sec-arrow">▶</span>
+                                            </div>
+                                            <div class="collapse-body open" id="bodyCurEmpList">
+                                                <div id="employeeListDisplay" style="width: 100%; overflow-x: auto;">
+                                                    <p style="text-align:center; color:var(--text-muted);">Loading employees...</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SECURITY & PASSWORD -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrPass" onclick="toggleSection('hdrPass','bodyPass')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🔒</span><span class="sec-title">Security & Password</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyPass">
+                                            <label class="field-label">Current Password</label>
+                                            <div class="input-group"><i>🔑</i><input type="password" id="currentPasswordInput" placeholder="Enter current password"></div>
+                                            <label class="field-label">New Password</label>
+                                            <div class="input-group"><i>🔒</i><input type="password" id="newPasswordInput" placeholder="Enter new password"></div>
+                                            <label class="field-label">Confirm New Password</label>
+                                            <div class="input-group"><i>✅</i><input type="password" id="confirmPasswordInput" placeholder="Re-enter new password"></div>
+                                            <button class="btn btn-warning" onclick="changePassword()">🔄 Change Password</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- SYSTEM PREFERENCES -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrSysPref" onclick="toggleSection('hdrSysPref','bodySysPref')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🌍</span><span class="sec-title">System Preferences</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodySysPref">
+                                            <label class="field-label">Currency</label>
+                                            <div class="input-group"><i>💰</i><select id="settingCurrency"><option value="ETB">ETB (ብር)</option><option value="USD">USD ($)</option></select></div>
+                                            <label class="field-label">Language / ቋንቋ</label>
+                                            <div class="input-group"><i>🌐</i>
+                                                <select id="settingLanguage" onchange="previewLanguage(this.value)">
+                                                    <option value="am">🇪🇹 አማርኛ (Amharic)</option>
+                                                    <option value="en">🇬🇧 English</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-top:1px solid var(--border); margin-top:16px;">
+                                                <div>
+                                                    <div style="font-weight:600; font-size:14px;">Dark Mode</div>
+                                                    <div style="font-size:12px; color:var(--text-muted);">Switch to dark theme</div>
+                                                </div>
+                                                <label class="toggle-switch"><input type="checkbox" id="settingDarkMode" onchange="toggleDarkMode(this.checked)"><span class="slider"></span></label>
+                                            </div>
+                                            <button class="btn btn-primary" style="margin-top: 16px;" onclick="saveSystemPrefs()">💾 Save Preferences</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- LIMITS & ALERTS -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrLimits" onclick="toggleSection('hdrLimits','bodyLimits')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📦</span><span class="sec-title">Limits & Alerts</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyLimits">
+                                            <label class="field-label">Low Stock Limit (Qty)</label>
+                                            <div class="input-group"><i>⚠️</i><input type="number" id="settingStockLimit" placeholder="e.g. 10"></div>
+                                            <label class="field-label">Expiry Alert Limit (Days)</label>
+                                            <div class="input-group"><i>📅</i><input type="number" id="settingExpiryLimit" placeholder="e.g. 30"></div>
+                                            <button class="btn btn-primary" onclick="saveLimits()">💾 Save Limits</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- NOTIFICATIONS -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrNotif" onclick="toggleSection('hdrNotif','bodyNotif')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🔔</span><span class="sec-title">Notifications</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyNotif">
+                                            <div class="perm-row"><span>📦 Low Stock Alerts</span><label class="toggle-switch"><input type="checkbox" id="notifLowStock" checked><span class="slider"></span></label></div>
+                                            <div class="perm-row"><span>📅 Expiry Reminders</span><label class="toggle-switch"><input type="checkbox" id="notifExpiry" checked><span class="slider"></span></label></div>
+                                            <div class="perm-row"><span>💳 New Credit Alerts</span><label class="toggle-switch"><input type="checkbox" id="notifCredit"><span class="slider"></span></label></div>
+                                            <button class="btn btn-primary" style="margin-top: 16px;" onclick="saveNotifications()">💾 Save Notifications</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- EMPLOYEE PERMISSIONS -->
+                                    <div class="section-collapsible" style="grid-column: 1 / -1;">
+                                        <div class="section-header" id="hdrPerms" onclick="toggleSection('hdrPerms','bodyPerms')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🎯</span><span class="sec-title">Employee Permissions</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyPerms">
+                                            <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">Toggle which tabs each role can access. <br><i>Note: Owner always has full access.</i></p>
+                                            <div class="role-grid" id="permissionGrid"></div>
+                                            <button class="btn btn-primary" style="margin-top:20px;" onclick="savePermissions()">💾 Save Permissions</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- AUDIT TRAIL -->
+                                    <div class="section-collapsible" style="grid-column: 1 / -1;">
+                                        <div class="section-header" id="hdrAudit" onclick="toggleSection('hdrAudit','bodyAudit')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📝</span><span class="sec-title">Recent Activity (Audit Trail)</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyAudit">
+                                            <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">Track who made changes to the system and when.</p>
+                                            <div class="audit-list" id="auditTrailList"></div>
+                                            <button class="btn btn-outline" style="margin-top: 20px; border-color: #ef4444; color: #ef4444;" onclick="clearAuditDisplay()">🧹 Clear Activity Display</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- BRANCHES -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrBranchMgr" onclick="toggleSection('hdrBranchMgr','bodyBranchMgr')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🏢</span><span class="sec-title">Branches</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyBranchMgr">
+                                            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                                                <div class="input-group" style="flex:1; margin-bottom:0;"><i>🏢</i><input type="text" id="newBranch" placeholder="New Branch"></div>
+                                                <button class="btn btn-primary" style="width:auto; margin-top:0; padding:0 16px;" onclick="addBranch()">+ Add</button>
+                                            </div>
+                                            <div class="cat-tags" id="branchListDisplay"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- CUSTOMERS -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrCustMgr" onclick="toggleSection('hdrCustMgr','bodyCustMgr')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🏪</span><span class="sec-title">Customers</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyCustMgr">
+                                            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                                                <div class="input-group" style="flex:1; margin-bottom:0;"><i>🏪</i><input type="text" id="newCustomer" placeholder="New Customer"></div>
+                                                <button class="btn btn-primary" style="width:auto; margin-top:0; padding:0 16px;" onclick="addCustomer()">+ Add</button>
+                                            </div>
+                                            <div class="cat-tags" id="customerListDisplay"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- BACKUP & RESTORE -->
+                                    <div class="section-collapsible">
+                                        <div class="section-header" id="hdrBackup" onclick="toggleSection('hdrBackup','bodyBackup')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💾</span><span class="sec-title">Backup & Restore</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyBackup">
+                                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                                <button class="btn btn-primary" style="flex:1;" onclick="backupData()">📥 Download</button>
+                                                <button class="btn btn-primary" style="flex:1; background:#f59e0b;" onclick="document.getElementById('restoreFile').click()">📤 Restore</button>
+                                                <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreData(event)">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SUPPORT & HELP -->
+                                    <div class="section-collapsible" style="grid-column: 1 / -1;">
+                                        <div class="section-header" id="hdrSupport" onclick="toggleSection('hdrSupport','bodySupport')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📞</span><span class="sec-title">Support & Help</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodySupport">
+                                            <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">Need help? Contact HaniTech support using the information below.</p>
+                                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:15px;">
+                                                <div style="background:var(--bg); padding:15px; border-radius:10px; border:1px solid var(--border); text-align:center;">
+                                                    <div style="font-size:24px; margin-bottom:8px;">📞</div>
+                                                    <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Phone</div>
+                                                    <div id="supportInfoPhone" style="font-size:14px; font-weight:700; color:var(--text-main); margin-top:4px; word-break:break-all;">-</div>
+                                                </div>
+                                                <div style="background:var(--bg); padding:15px; border-radius:10px; border:1px solid var(--border); text-align:center;">
+                                                    <div style="font-size:24px; margin-bottom:8px;">📧</div>
+                                                    <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Email</div>
+                                                    <div id="supportInfoEmail" style="font-size:14px; font-weight:700; color:var(--text-main); margin-top:4px; word-break:break-all;">-</div>
+                                                </div>
+                                                <div style="background:var(--bg); padding:15px; border-radius:10px; border:1px solid var(--border); text-align:center;">
+                                                    <div style="font-size:24px; margin-bottom:8px;">✈️</div>
+                                                    <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Telegram</div>
+                                                    <div id="supportInfoTelegram" style="font-size:14px; font-weight:700; color:var(--text-main); margin-top:4px; word-break:break-all;">-</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- DANGER ZONE -->
+                                    <div class="section-collapsible danger-zone">
+                                        <div class="section-header" id="hdrReset" onclick="toggleSection('hdrReset','bodyReset')">
+                                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">⚠️</span><span class="sec-title">Danger Zone</span></div>
+                                        </div>
+                                        <div class="section-body" id="bodyReset">
+                                            <div class="warning-text">
+                                                <strong>Warning:</strong> This will delete all medicines, sales, and expenses permanently!
+                                            </div>
+                                            <button class="btn btn-danger" onclick="resetAllData()">🗑️ Reset All Data</button>
+                                        </div>
+                                    </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL 10 (Credit) -->
+                <div class="panel" id="panel10">
+                     <div class="section-collapsible">
+                        <div class="section-header open" id="hdrCredit" onclick="toggleSection('hdrCredit','bodyCredit')">
+                            <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💳</span><span class="sec-title">Credit Management</span></div>
+                        </div>
+                        <div class="section-body open" id="bodyCredit">
+                            <div class="summary-box red" style="margin-bottom:20px;"><div class="label">Total Unpaid Debt</div><div class="value" id="totalUnpaidDebt">0.00</div></div>
+                            <div class="section-collapsible" style="box-shadow:none; border:1px solid var(--border);">
+                                <div class="section-header open" id="hdrCreditList" onclick="toggleSection('hdrCreditList','bodyCreditList')"><div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📉</span><span class="sec-title">Unpaid Credits</span></div></div>
+                                <div class="section-body open" id="bodyCreditList">
+                                    <div style="display:flex; gap:12px; margin-bottom:15px;">
+                                        <input type="text" class="search-box" id="searchUnpaidCredit" placeholder="🔍 Search Customer..." oninput="renderUnpaidCredits()" style="flex:1;">
+                                    </div>
+                                    <div id="unpaidCreditList"></div>
+                                </div>
+                            </div>
+                            <div class="section-collapsible" style="box-shadow:none; border:1px solid var(--border); margin-top:20px;">
+                                <div class="section-header open" id="hdrAddCredit" onclick="toggleSection('hdrAddCredit','bodyAddCredit')"><div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💵</span><span class="sec-title">Add Credit Payment</span></div></div>
+                                <div class="section-body open" id="bodyAddCredit">
+                                    <div>
+                                        <label class="field-label">🏪 Customer</label><select id="creditCustomerSelect"></select>
+                                    </div>
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                                        <div><label class="field-label">📅 Date</label><input type="date" id="creditDate"></div>
+                                        <div><label class="field-label">💰 Amount</label><input type="number" id="creditAmount" placeholder="0.00"></div>
+                                    </div>
+                                    <button class="btn btn-success" style="width:auto; padding:10px 20px; float:right; margin-top:15px;" onclick="addCreditPayment()">💾 Record Payment</button>
+                                    <div style="clear:both;"></div>
+                                </div>
+                            </div>
+                            <div class="section-collapsible" style="box-shadow:none; border:1px solid var(--border); margin-top:20px;">
+                                <div class="section-header open" id="hdrCreditHistory" onclick="toggleSection('hdrCreditHistory','bodyCreditHistory')"><div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📜</span><span class="sec-title">Payment History</span></div></div>
+                                <div class="section-body open" id="bodyCreditHistory">
+                                    <div id="creditHistoryListDisplay" style="max-height: 300px; overflow-y: auto;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- End Panels -->
+        </div> <!-- End Tabs wrapper -->
+    </div> <!-- End main-content-wrapper -->
+</div> <!-- End mainApp -->
+
+<script type="module" src="app.js"></script>
 </body>
 </html>
