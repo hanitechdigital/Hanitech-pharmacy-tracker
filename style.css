@@ -1665,3 +1665,32 @@ input:checked + .slider:before { transform: translateX(20px); }
         min-height: 240px;
     }
 }
+
+
+/* ==========================================
+   LOGIN POSITION FINAL ADJUSTMENT
+   ========================================== */
+
+/* MOBILE: Move login card slightly downward */
+@media (max-width: 700px) {
+    #loginScreen .login-body-wrap {
+        background-position: 28% center;
+        justify-content: center;
+    }
+
+    #loginScreen .login-content-right {
+        transform: translateY(35px);
+        margin: 0;
+    }
+}
+
+/* DESKTOP: Reveal forehead and move login right */
+@media (min-width: 701px) {
+    #loginScreen .login-body-wrap {
+        background-position: center top;
+    }
+
+    #loginScreen .login-content-right {
+        transform: translateX(22px);
+    }
+}
