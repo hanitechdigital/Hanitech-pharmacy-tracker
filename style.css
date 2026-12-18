@@ -1594,3 +1594,74 @@ input:checked + .slider:before { transform: translateX(20px); }
         margin-bottom: 10px;
     }
 }
+
+
+/* Barcode scanner preview: ensure ZXing has a visible VIDEO target */
+.barcode-scanner-body {
+    padding: 16px !important;
+}
+.barcode-scanner-container {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    aspect-ratio: 4 / 3;
+    max-height: 55vh;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #080b12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.barcode-scanner-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 220px;
+    max-height: 55vh;
+    object-fit: cover;
+    background: #080b12;
+}
+.barcode-scan-frame {
+    position: absolute;
+    width: 76%;
+    height: 34%;
+    left: 12%;
+    top: 33%;
+    border: 2px solid #facc15;
+    border-radius: 10px;
+    box-shadow: 0 0 0 999px rgba(0,0,0,.16);
+    pointer-events: none;
+}
+.barcode-scan-frame::before,
+.barcode-scan-frame::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(250,204,21,.85);
+}
+.barcode-scan-frame::before { top: 0; }
+.barcode-scan-frame::after { bottom: 0; }
+.barcode-scanner-status {
+    margin: 12px 0 4px;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.barcode-scanner-hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+@media (max-width: 600px) {
+    #barcodeModal .modal-content {
+        max-width: 100%;
+    }
+    .barcode-scanner-container,
+    .barcode-scanner-video {
+        min-height: 240px;
+    }
+}

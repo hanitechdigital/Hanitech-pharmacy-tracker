@@ -1306,25 +1306,106 @@ window.printReceipt = function(saleId) {
     document.getElementById('receiptModal').classList.add('open');
 };
 
-window.startScanner = function() {
-    document.getElementById('barcodeModal').classList.add('open');
+window.startScanner = async function() {
+    const modal = document.getElementById('barcodeModal');
     const container = document.getElementById('scannerContainer');
-    container.innerHTML = ''; 
-    codeReader = new ZXing.BrowserMultiFormatReader();
-    codeReader.decodeFromVideoDevice(null, 'scannerContainer', (result, err) => {
-        if (result) {
-            const barcodeText = result.text;
-            stopScanner();
-            document.getElementById('barcodeModal').classList.remove('open');
-            const med = allMedicines.find(m => m.barcode === barcodeText || m.name === barcodeText || m.batch === barcodeText);
-            if (med) { addToCart(med.id, 1); } 
-            else { alert(`⚠️ Barcode "${barcodeText}" ከምንም መድኃኒት ጋር አልተገናኘም።`); }
+    const video = document.getElementById('scannerVideo');
+    const status = document.getElementById('scannerStatus');
+
+    modal.classList.add('open');
+    if (status) status.textContent = 'Starting camera…';
+
+    // Always stop any previous camera session before starting a new one.
+    window.stopScanner();
+
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (status) status.textContent = 'Camera requires a secure HTTPS connection. Open this app using its GitHub Pages HTTPS address.';
+        return;
+    }
+    if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) {
+        if (status) status.textContent = 'Barcode scanner library did not load. Check your internet connection and reload the app.';
+        return;
+    }
+    if (!container || !video) {
+        if (status) status.textContent = 'Scanner preview could not be initialized. Please reload the app.';
+        return;
+    }
+
+    try {
+        codeReader = new ZXing.BrowserMultiFormatReader();
+
+        // Pass a real VIDEO element to ZXing (not the surrounding DIV).
+        // Ask the browser for the rear-facing camera on phones.
+        const constraints = {
+            audio: false,
+            video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+
+        if (status) status.textContent = 'Allow camera access when your browser asks.';
+
+        await codeReader.decodeFromConstraints(constraints, video, (result, err) => {
+            if (result) {
+                const barcodeText = String(result.text || '').trim();
+                if (!barcodeText) return;
+
+                window.stopScanner();
+                modal.classList.remove('open');
+
+                const med = allMedicines.find(m => {
+                    const barcode = String(m.barcode ?? '').trim();
+                    const name = String(m.name ?? '').trim();
+                    const batch = String(m.batch ?? '').trim();
+                    return barcode === barcodeText || name.toLowerCase() === barcodeText.toLowerCase() || batch === barcodeText;
+                });
+
+                if (med) {
+                    addToCart(med.id, 1);
+                } else {
+                    alert(`⚠️ Barcode "${barcodeText}" ከምንም መድኃኒት ጋር አልተገናኘም።`);
+                }
+                return;
+            }
+
+            // These are normal while the camera is searching between frames.
+            if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
+                if (status) status.textContent = 'Scanner error: ' + (err.message || err.name || 'Unable to read camera.');
+            }
+        });
+
+        if (status) status.textContent = 'Camera is active. Point it at a barcode.';
+    } catch (error) {
+        window.stopScanner();
+        let message = 'Could not start the camera.';
+        if (error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) {
+            message = 'Camera permission was denied. Allow Camera access in your browser settings, then try again.';
+        } else if (error && error.name === 'NotFoundError') {
+            message = 'No camera was found on this device.';
+        } else if (error && error.name === 'NotReadableError') {
+            message = 'Camera is already being used by another app. Close it and try again.';
+        } else if (error && error.name === 'OverconstrainedError') {
+            message = 'The requested camera is unavailable. Try another camera or device.';
+        } else if (error && error.message) {
+            message += ' ' + error.message;
         }
-    });
+        if (status) status.textContent = message;
+        else alert(message);
+    }
 };
 
 window.stopScanner = function() {
-    if (codeReader) { codeReader.reset(); codeReader = null; }
+    if (codeReader) {
+        try { codeReader.reset(); } catch (e) { /* ignore camera cleanup errors */ }
+        codeReader = null;
+    }
+    const video = document.getElementById('scannerVideo');
+    if (video && video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
 };
 
 window.showCustomerProfile = function(customerName) {
