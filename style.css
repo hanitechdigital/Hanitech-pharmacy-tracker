@@ -1834,3 +1834,56 @@ input:checked + .slider:before { transform: translateX(20px); }
   }
 
 }
+/* ==========================================
+   HANITECH - FLOATING OVAL LOGIN HEADER
+   DESKTOP / LAPTOP / TABLET ONLY
+   ========================================== */
+
+@media (min-width: 701px) {
+
+    /* Make header float over the background */
+    #loginScreen .login-top-banner {
+        position: absolute;
+        top: 12px;
+        left: clamp(14px, 3vw, 45px);
+        right: clamp(14px, 3vw, 45px);
+
+        width: auto;
+        padding: 7px 20px 12px;
+
+        border-radius: 999px;
+
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+
+        border: 1px solid rgba(255, 255, 255, 0.9);
+
+        box-shadow:
+            0 8px 28px rgba(15, 23, 42, 0.10);
+
+        z-index: 5;
+    }
+
+    /* Hide old wave decoration */
+    #loginScreen .wave-svg {
+        display: none !important;
+    }
+
+    /* Let background occupy the full login screen */
+    #loginScreen .login-body-wrap {
+        flex: 1 1 100%;
+        width: 100%;
+        min-height: 100%;
+        padding-top: 125px;
+
+        background-size: 100% auto;
+        background-position: left center;
+        background-repeat: no-repeat;
+    }
+
+    /* Keep login card on the right */
+    #loginScreen .login-content-right {
+        margin-right: clamp(10px, 4vw, 55px);
+    }
+}
