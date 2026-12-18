@@ -2004,3 +2004,120 @@ input:checked + .slider:before { transform: translateX(20px); }
     width: min(100%, 390px);
   }
 }
+
+
+/* =========================================
+   HaniTech Pharmacy Tracker
+   Minimal Branding - Desktop & Tablet
+   Mobile remains unchanged
+========================================= */
+
+@media (min-width: 701px) {
+
+  #loginScreen {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* Small floating brand */
+  #loginScreen .login-top-banner {
+    position: absolute;
+    top: 30px;
+    left: clamp(24px, 4vw, 65px);
+    z-index: 10;
+
+    display: grid;
+    grid-template-columns: 48px auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 11px;
+    align-items: center;
+
+    width: auto;
+    padding: 0;
+    margin: 0;
+
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    text-align: left;
+  }
+
+  /* Logo */
+  #loginScreen .login-brand-logo {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+  }
+
+  /* HaniTech */
+  #loginScreen .brand-main {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1.1;
+    font-weight: 800;
+    text-align: left;
+    color: #252629;
+    text-shadow: 0 1px 5px rgba(255,255,255,.65);
+  }
+
+  /* Pharmacy Tracker */
+  #loginScreen .brand-sub {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.2;
+    text-align: left;
+    color: #252629;
+    text-shadow: 0 1px 5px rgba(255,255,255,.65);
+  }
+
+  /* Tagline */
+  #loginScreen .brand-tagline {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 3px 0 0;
+    font-size: 10px;
+    text-align: left;
+    color: #55565A;
+  }
+
+  /* Remove wave */
+  #loginScreen .wave-svg {
+    display: none !important;
+  }
+
+  /* Full-screen pharmacy background */
+  #loginScreen .login-body-wrap {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    flex: none;
+
+    padding: 30px clamp(24px, 5vw, 76px);
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+  }
+
+  /* Login card on the right */
+  #loginScreen .login-content-right {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 390px);
+    margin-right: clamp(0px, 3vw, 45px);
+  }
+}
