@@ -282,3 +282,245 @@ body {
     border-top-right-radius: 50% 24px;
   }
 }
+
+
+/* ==========================================
+   HANITECH PHARMACY - PREMIUM LOGIN
+   WHITE + YELLOW THEME
+   DESKTOP + MOBILE RESPONSIVE
+========================================== */
+
+#loginScreen {
+    background: #ffffff !important;
+    color: #17366f !important;
+}
+
+/* HEADER */
+#loginScreen .login-top-banner {
+    background: #ffffff !important;
+    border-bottom: 3px solid #facc15 !important;
+    padding: 12px 20px !important;
+    text-align: center !important;
+    box-shadow: 0 3px 15px rgba(0,0,0,.06);
+}
+
+#loginScreen .brand-main {
+    color: #17366f !important;
+    font-weight: 800 !important;
+}
+
+#loginScreen .brand-sub {
+    color: #17366f !important;
+}
+
+#loginScreen .brand-tagline {
+    color: #68758d !important;
+}
+
+#loginScreen .brand-tagline .dot {
+    color: #facc15 !important;
+}
+
+#loginScreen .login-brand-logo {
+    border: 2px solid #facc15 !important;
+}
+
+/* DESKTOP BACKGROUND */
+@media (min-width: 701px) {
+
+    #loginScreen {
+        height: 100vh !important;
+        overflow: hidden !important;
+    }
+
+    #loginScreen .login-body-wrap {
+        position: relative !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        min-height: 0 !important;
+        height: auto !important;
+        flex: 1 1 auto !important;
+
+        padding: 25px 5vw !important;
+
+        background-color: #fff !important;
+
+        background-image:
+            url("assets/pharmacy-login-bg.png"),
+            url("assets/pharmacy-login-bg.png") !important;
+
+        background-size:
+            auto 100%,
+            cover !important;
+
+        background-position:
+            left center,
+            center center !important;
+
+        background-repeat: no-repeat !important;
+    }
+
+    #loginScreen .login-body-wrap::before {
+        display: none !important;
+    }
+
+    #loginScreen .login-content-right {
+        position: relative !important;
+        z-index: 5 !important;
+
+        width: min(36vw, 410px) !important;
+        max-width: 410px !important;
+
+        margin-right: 2vw !important;
+    }
+}
+
+/* LOGIN CARD */
+#loginScreen .login-box {
+    background: rgba(255,255,255,.94) !important;
+    border: 1px solid #ffffff !important;
+    border-radius: 20px !important;
+
+    box-shadow:
+        0 15px 45px rgba(20,40,80,.18) !important;
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+#loginScreen .login-box h1 {
+    color: #17366f !important;
+}
+
+#loginScreen .form-group label {
+    color: #17366f !important;
+}
+
+#loginScreen .login-input-wrap input {
+    background: #ffffff !important;
+    color: #17366f !important;
+    border: 1px solid #dce4ef !important;
+    border-radius: 10px !important;
+}
+
+#loginScreen .login-input-wrap input:focus {
+    border-color: #facc15 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(250,204,21,.15);
+}
+
+/* LOGIN BUTTON */
+#loginScreen .btn-login {
+    background: linear-gradient(
+        90deg,
+        #ffe45c,
+        #facc15
+    ) !important;
+
+    color: #17366f !important;
+    border: none !important;
+    border-radius: 11px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 6px 16px rgba(234,179,8,.25);
+}
+
+#loginScreen .btn-login:hover {
+    background: #eab308 !important;
+}
+
+#loginScreen .login-forgot-row a {
+    color: #b58a00 !important;
+}
+
+/* MOBILE DESIGN */
+@media (max-width: 700px) {
+
+    #loginScreen {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        background: #ffffff !important;
+    }
+
+    #loginScreen .login-top-banner {
+        padding: 10px 12px 16px !important;
+    }
+
+    #loginScreen .login-brand-logo {
+        width: 44px !important;
+        height: 44px !important;
+    }
+
+    #loginScreen .brand-main {
+        font-size: 25px !important;
+    }
+
+    #loginScreen .login-body-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+
+        /* Full portrait image above login card */
+        padding: 66.67vw 14px 30px !important;
+
+        background-color: #ffffff !important;
+        background-image:
+            url("assets/pharmacy-login-bg.png") !important;
+
+        background-size: 100% auto !important;
+        background-position: center top !important;
+        background-repeat: no-repeat !important;
+    }
+
+    #loginScreen .login-body-wrap::before {
+        display: none !important;
+    }
+
+    #loginScreen .login-content-right {
+        width: 100% !important;
+        max-width: 440px !important;
+        margin: 0 auto !important;
+        position: relative !important;
+        z-index: 5 !important;
+    }
+
+    #loginScreen .login-box {
+        background: rgba(255,255,255,.98) !important;
+        border-radius: 18px !important;
+        padding: 22px 18px !important;
+        box-shadow: 0 10px 30px rgba(20,40,80,.13) !important;
+        backdrop-filter: none !important;
+    }
+
+    #loginScreen .login-box h1 {
+        font-size: 17px !important;
+    }
+
+    #loginScreen .login-input-wrap input {
+        min-height: 46px !important;
+    }
+
+    #loginScreen .btn-login {
+        min-height: 48px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    #loginScreen .login-body-wrap {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    #loginScreen .login-box {
+        padding: 18px 14px !important;
+    }
+}
