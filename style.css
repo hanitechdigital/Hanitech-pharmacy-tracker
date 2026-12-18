@@ -1667,30 +1667,39 @@ input:checked + .slider:before { transform: translateX(20px); }
 }
 
 
+
 /* ==========================================
-   LOGIN POSITION FINAL ADJUSTMENT
+   HaniTech Pharmacy Login - Final Position
    ========================================== */
 
-/* MOBILE: Move login card slightly downward */
+/* MOBILE */
 @media (max-width: 700px) {
+    #loginScreen {
+        height: 100dvh;
+        overflow-y: auto;
+    }
+
     #loginScreen .login-body-wrap {
-        background-position: 28% center;
+        min-height: 760px;
         justify-content: center;
+        align-items: center;
+        background-position: 28% top;
     }
 
     #loginScreen .login-content-right {
-        transform: translateY(35px);
+        transform: translateY(175px);
         margin: 0;
     }
 }
 
-/* DESKTOP: Reveal forehead and move login right */
+/* DESKTOP */
 @media (min-width: 701px) {
     #loginScreen .login-body-wrap {
         background-position: center top;
     }
 
     #loginScreen .login-content-right {
-        transform: translateX(22px);
+        transform: translateX(140px);
+        margin-right: clamp(0px, 4vw, 55px);
     }
 }
