@@ -1806,3 +1806,31 @@ input:checked + .slider:before { transform: translateX(20px); }
         transform: translateX(35px);
     }
 }
+/* PHARMACIST PHOTO - SHOW MORE */
+@media (min-width: 701px) {
+
+  #loginScreen .login-body-wrap {
+    background-size: 100% auto;
+    background-position: left center;
+    background-repeat: no-repeat;
+  }
+
+}
+
+/* LAPTOP */
+@media (min-width: 1025px) and (max-width: 1440px) {
+
+  #loginScreen .login-content-right {
+    transform: translateX(25px);
+  }
+
+}
+
+/* DESKTOP */
+@media (min-width: 1441px) {
+
+  #loginScreen .login-content-right {
+    transform: translateX(35px);
+  }
+
+}
