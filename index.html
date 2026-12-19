@@ -368,6 +368,11 @@
                         <div class="m-left"><i>💳</i> <span data-lang="credit">Credit</span></div>
                     </label>
                 </div>
+                                <div class="menu-group" id="menu_supplier">
+                    <label class="menu-header" onclick="switchPage('panel11', null, this)">
+                        <div class="m-left"><i>🏭</i> <span data-lang="suppliers">Suppliers & AP</span></div>
+                    </label>
+                </div>
                 <div class="menu-group" id="menu_settings">
                     <label class="menu-header" onclick="switchPage('panel9', null, this)">
                         <div class="m-left"><i>⚙️</i> <span data-lang="settings">Settings</span></div>
@@ -1565,7 +1570,143 @@
                         </div>
                     </div>
                 </div>
-            </div> <!-- End Panels -->
+            </div> <!-- ==========================================
+     PANEL 11: SUPPLIERS & ACCOUNTS PAYABLE
+     Drop inside <div class="panels"> in index.html
+     ========================================== -->
+<div class="panel" id="panel11">
+    <!-- SUB 11_1: Supplier Credit Dashboard -->
+    <div class="sub-panel active" id="sub11_1">
+        <div class="section-collapsible">
+            <div class="section-header open" id="hdrApDash" onclick="toggleSection('hdrApDash','bodyApDash')">
+                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📊</span><span class="sec-title">Supplier Credit Dashboard</span></div>
+            </div>
+            <div class="section-body open" id="bodyApDash">
+                <div class="ap-filter-bar">
+                    <select id="apDashSupplierFilter" onchange="renderSupplierDashboard()">
+                        <option value="all">All Suppliers</option>
+                    </select>
+                    <input type="date" id="apDashStartDate" onchange="renderSupplierDashboard()" title="Start Date">
+                    <input type="date" id="apDashEndDate" onchange="renderSupplierDashboard()" title="End Date">
+                </div>
+                <div class="ap-kpi-grid">
+                    <div class="kpi-card yellow-accent">
+                        <div class="kpi-icon-circle">📦</div>
+                        <div class="kpi-info"><div class="kpi-label">Total Purchases</div><div class="kpi-value" id="apTotalPurchases">ETB 0.00</div></div>
+                    </div>
+                    <div class="kpi-card slate-accent">
+                        <div class="kpi-icon-circle">💵</div>
+                        <div class="kpi-info"><div class="kpi-label">Total Paid</div><div class="kpi-value" id="apTotalPaid">ETB 0.00</div></div>
+                    </div>
+                    <div class="kpi-card yellow-accent">
+                        <div class="kpi-icon-circle">📉</div>
+                        <div class="kpi-info"><div class="kpi-label">Outstanding Debt</div><div class="kpi-value danger-text" id="apTotalDebt">ETB 0.00</div></div>
+                    </div>
+                    <div class="kpi-card slate-accent">
+                        <div class="kpi-icon-circle">🏭</div>
+                        <div class="kpi-info"><div class="kpi-label">Suppliers w/ Balance</div><div class="kpi-value" id="apSuppliersWithDebt">0</div></div>
+                    </div>
+                </div>
+                <div id="apDashboardTables"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB 11_2: Supplier Management -->
+    <div class="sub-panel" id="sub11_2">
+        <div class="section-collapsible">
+            <div class="section-header open" id="hdrSupMgr" onclick="toggleSection('hdrSupMgr','bodySupMgr')">
+                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">🏭</span><span class="sec-title">Suppliers</span></div>
+            </div>
+            <div class="section-body open" id="bodySupMgr">
+                <div style="background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:18px;">
+                    <input type="hidden" id="editSupplierId">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div><label class="field-label">Supplier Name *</label><input type="text" id="supName" placeholder="e.g. Ethiopian Pharmaceuticals"></div>
+                        <div><label class="field-label">Phone</label><input type="text" id="supPhone" placeholder="+251 ..."></div>
+                        <div><label class="field-label">Address</label><input type="text" id="supAddress" placeholder="City / Subcity"></div>
+                        <div><label class="field-label">Opening Balance (ETB)</label><input type="number" id="supOpeningBalance" value="0" min="0" step="0.01"></div>
+                    </div>
+                    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+                        <button class="btn btn-outline" id="btnCancelSupEdit" style="width:auto; display:none;" onclick="resetSupplierForm()">Cancel</button>
+                        <button class="btn btn-success" id="btnSaveSupplier" style="width:auto; padding:10px 26px;" onclick="saveSupplier()">💾 Save Supplier</button>
+                    </div>
+                </div>
+                <div class="ap-filter-bar">
+                    <input type="text" id="searchSupplierInput" placeholder="🔍 Search supplier by name or phone..." oninput="renderSuppliersList()">
+                    <select id="filterSupplierStatus" onchange="renderSuppliersList()">
+                        <option value="all">All Suppliers</option>
+                        <option value="debt">With Outstanding Balance</option>
+                        <option value="clear">Settled (0 Balance)</option>
+                    </select>
+                </div>
+                <div id="suppliersTableWrapper" class="responsive-table-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB 11_3: New Multi-Item Purchase -->
+    <div class="sub-panel" id="sub11_3">
+        <div class="section-collapsible">
+            <div class="section-header open" id="hdrNewPurchase" onclick="toggleSection('hdrNewPurchase','bodyNewPurchase')">
+                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">📥</span><span class="sec-title">New Supplier Purchase</span></div>
+            </div>
+            <div class="section-body open" id="bodyNewPurchase">
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:14px;">
+                    <div><label class="field-label">Supplier *</label><select id="purSupplierId"></select></div>
+                    <div><label class="field-label">Purchase Date *</label><input type="date" id="purDate"></div>
+                    <div><label class="field-label">Payment Method</label><select id="purPaymentMethod"><option value="Cash">Cash</option><option value="Bank">Bank</option><option value="Telebirr">Telebirr</option></select></div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+                    <div><label class="field-label">Payment Type</label><select id="purPaymentType" onchange="onPurchasePaymentTypeChange()"><option value="paid">Fully Paid</option><option value="partial">Partially Paid</option><option value="unpaid">Credit / Unpaid</option></select></div>
+                    <div><label class="field-label">Amount Paid (ETB)</label><input type="number" id="purAmountPaid" value="0" min="0" step="0.01" oninput="recalcPurchaseTotals()"></div>
+                </div>
+                <label class="field-label">Notes</label>
+                <input type="text" id="purNotes" placeholder="Invoice # or delivery notes...">
+                <div style="margin-top:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="font-size:13.5px;">Medicine Lines (Batch & Expiry Preserved)</strong>
+                        <button class="btn btn-primary" style="width:auto; margin-top:0; padding:7px 14px; font-size:12px;" onclick="addPurchaseLineRow()">+ Add Medicine Line</button>
+                    </div>
+                    <div id="purchaseLineRows"></div>
+                </div>
+                <div class="purchase-summary-bar">
+                    <div class="purchase-summary-item"><div class="psi-lbl">Total Purchase</div><div class="psi-val" id="purSummaryTotal">ETB 0.00</div></div>
+                    <div class="purchase-summary-item"><div class="psi-lbl">Amount Paid</div><div class="psi-val" id="purSummaryPaid" style="color:#059669;">ETB 0.00</div></div>
+                    <div class="purchase-summary-item"><div class="psi-lbl">Outstanding Balance</div><div class="psi-val" id="purSummaryBalance" style="color:#dc2626;">ETB 0.00</div></div>
+                </div>
+                <button class="btn btn-success" id="btnSavePurchase" style="width:auto; float:right; margin-top:16px; padding:12px 32px;" onclick="saveSupplierPurchase()">💾 Save Purchase & Update Stock</button>
+                <div style="clear:both;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB 11_4: Supplier Payments (FIFO) -->
+    <div class="sub-panel" id="sub11_4">
+        <div class="section-collapsible">
+            <div class="section-header open" id="hdrSupPay" onclick="toggleSection('hdrSupPay','bodySupPay')">
+                <div class="sec-left"><span class="sec-arrow">▶</span><span class="sec-icon">💳</span><span class="sec-title">Supplier Payments (FIFO)</span></div>
+            </div>
+            <div class="section-body open" id="bodySupPay">
+                <div style="background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--border); margin-bottom:18px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div><label class="field-label">Select Supplier *</label><select id="spSupplierId" onchange="onSpSupplierChange()"></select></div>
+                        <div><label class="field-label">Current Outstanding Balance</label><input type="text" id="spCurrentBalance" readonly value="ETB 0.00" style="font-weight:800; color:#dc2626;"></div>
+                        <div><label class="field-label">Payment Date *</label><input type="date" id="spDate"></div>
+                        <div><label class="field-label">Payment Amount (ETB) *</label><input type="number" id="spAmount" min="0.01" step="0.01" placeholder="0.00"></div>
+                        <div><label class="field-label">Payment Method</label><select id="spMethod"><option value="Cash">Cash</option><option value="Bank">Bank</option><option value="Telebirr">Telebirr</option></select></div>
+                        <div><label class="field-label">Note (Optional)</label><input type="text" id="spNote" placeholder="Bank ref / Telebirr tx id..."></div>
+                    </div>
+                    <button class="btn btn-success" id="btnSaveSupPayment" style="width:auto; float:right; margin-top:14px; padding:10px 28px;" onclick="saveSupplierPayment()">💾 Record Supplier Payment</button>
+                    <div style="clear:both;"></div>
+                </div>
+                <div id="supplierPaymentsHistoryWrapper" class="responsive-table-container"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+            <!-- End Panels -->
         </div> <!-- End Tabs wrapper -->
     </div> <!-- End main-content-wrapper -->
 </div> <!-- End mainApp -->
