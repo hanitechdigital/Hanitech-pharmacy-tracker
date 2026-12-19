@@ -3612,76 +3612,92 @@ function applyUniversalMobileCollapse() {
         table.dataset.mobileWrapped = 'true';
     });
 }
-
-/* === SUPPLIER AP MODULE === */
-// ==========================================
-// SUPPLIER CREDIT & ACCOUNTS PAYABLE MODULE
-// Spark-plan compatible • Multi-tenant scoped by pharmacyId
-// ==========================================
-// Expects existing globals from app.js:
-// db, collection, doc, addDoc, updateDoc, deleteDoc, getDocs, query, where,
-// writeBatch, increment, serverTimestamp, onSnapshot,
-// currentUserPharmacyId, allMedicines, getSelectedBranch, requireSpecificBranch, logActivity, showToast
-
+// =====================================================================
+// 🏭 SUPPLIER CREDIT & ACCOUNTS PAYABLE MODULE
+// =====================================================================
 let allSuppliers = [], allPurchases = [], allSupplierPayments = [];
+let unsubSuppliers = null, unsubPurchases = null, unsubSupplierPayments = null;
 
-window.initSupplierAPListeners = function() {
+function setupSupplierListeners() {
     if (!currentUserPharmacyId) return;
+    if (unsubSuppliers) unsubSuppliers();
+    if (unsubPurchases) unsubPurchases();
+    if (unsubSupplierPayments) unsubSupplierPayments();
 
-    onSnapshot(query(collection(db, 'suppliers'), where('pharmacyId', '==', currentUserPharmacyId)), (snap) => {
-        allSuppliers = [];
-        snap.forEach(d => allSuppliers.push({ id: d.id, ...d.data() }));
-        allSuppliers.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-        populateSupplierSelects();
-        renderSuppliersList();
-        renderSupplierDashboard();
-    });
+    unsubSuppliers = onSnapshot(
+        query(collection(db, 'suppliers'), where('pharmacyId', '==', currentUserPharmacyId)),
+        (snap) => {
+            allSuppliers = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            populateSupplierDropdowns();
+            renderSuppliersList();
+            renderSupplierDashboard();
+        }
+    );
 
-    onSnapshot(query(collection(db, 'purchases'), where('pharmacyId', '==', currentUserPharmacyId)), (snap) => {
-        allPurchases = [];
-        snap.forEach(d => allPurchases.push({ id: d.id, ...d.data() }));
-        allPurchases.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        renderSupplierDashboard();
-    });
+    unsubPurchases = onSnapshot(
+        query(collection(db, 'purchases'), where('pharmacyId', '==', currentUserPharmacyId)),
+        (snap) => {
+            allPurchases = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            renderSuppliersList();
+            renderSupplierDashboard();
+        }
+    );
 
-    onSnapshot(query(collection(db, 'supplierPayments'), where('pharmacyId', '==', currentUserPharmacyId)), (snap) => {
-        allSupplierPayments = [];
-        snap.forEach(d => allSupplierPayments.push({ id: d.id, ...d.data() }));
-        allSupplierPayments.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        renderSupplierPaymentsHistory();
-        renderSupplierDashboard();
+    unsubSupplierPayments = onSnapshot(
+        query(collection(db, 'supplierPayments'), where('pharmacyId', '==', currentUserPharmacyId)),
+        (snap) => {
+            allSupplierPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            renderSupplierPaymentsHistory();
+            renderSuppliersList();
+            renderSupplierDashboard();
+        }
+    );
+}
+
+function getSupplierLedgerStats(supplierId) {
+    const sup = allSuppliers.find(s => s.id === supplierId);
+    const opening = Number(sup?.openingBalance || 0);
+    const purchases = allPurchases.filter(p => p.supplierId === supplierId);
+    const payments = allSupplierPayments.filter(p => p.supplierId === supplierId);
+    const totalPurchases = purchases.reduce((sum, p) => sum + Number(p.totalAmount || 0), 0);
+    const paidAtPurchase = purchases.reduce((sum, p) => sum + Number(p.initialPaidAmount ?? p.amountPaid ?? 0), 0);
+    const totalPayments = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const currentBalance = Math.max(0, opening + totalPurchases - paidAtPurchase - totalPayments);
+    return { opening, totalPurchases, totalPaid: paidAtPurchase + totalPayments, totalPayments, currentBalance, purchases, payments };
+}
+
+function populateSupplierDropdowns() {
+    const opts = '<option value="">-- Select Supplier --</option>' +
+        allSuppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    ['purSupplierSelect', 'paySupplierSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (prev && allSuppliers.some(s => s.id === prev)) el.value = prev;
     });
+    const dashSel = document.getElementById('supDashSupplierFilter');
+    if (dashSel) {
+        const prev = dashSel.value || 'all';
+        dashSel.innerHTML = '<option value="all">🏭 All Suppliers</option>' +
+            allSuppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        dashSel.value = (prev === 'all' || allSuppliers.some(s => s.id === prev)) ? prev : 'all';
+    }
+}
+
+window.resetSupplierForm = function() {
+    document.getElementById('editSupplierId').value = '';
+    document.getElementById('supName').value = '';
+    document.getElementById('supPhone').value = '';
+    document.getElementById('supAddress').value = '';
+    document.getElementById('supOpeningBalance').value = '';
+    document.getElementById('supFormTitle').innerText = 'Add / Edit Supplier';
+    document.getElementById('btnSaveSupplier').innerText = '💾 Save Supplier';
+    document.getElementById('btnCancelSupEdit').style.display = 'none';
 };
-
-function computeSupplierLedger(supplier) {
-    const opening = Number(supplier.openingBalance) || 0;
-    const supPurchases = allPurchases.filter(p => p.supplierId === supplier.id);
-    const totalPurchases = supPurchases.reduce((sum, p) => sum + (Number(p.totalAmount) || 0), 0);
-    const paidAtPurchase = supPurchases.reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
-    const extraPayments = allSupplierPayments
-        .filter(sp => sp.supplierId === supplier.id)
-        .reduce((sum, sp) => sum + (Number(sp.amount) || 0), 0);
-    const totalPayments = paidAtPurchase + extraPayments;
-    const currentBalance = Math.max(0, opening + totalPurchases - totalPayments);
-    return { opening, totalPurchases, totalPayments, currentBalance };
-}
-
-function populateSupplierSelects() {
-    const ids = ['purSupplierId', 'spSupplierId', 'apDashSupplierFilter'];
-    ids.forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = id === 'apDashSupplierFilter'
-            ? '<option value="all">All Suppliers</option>'
-            : '<option value="">-- Select Supplier --</option>';
-        allSuppliers.forEach(s => {
-            sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
-        });
-        if (prev) sel.value = prev;
-    });
-    if (typeof window.onSpSupplierChange === 'function') window.onSpSupplierChange();
-}
 
 window.saveSupplier = async function() {
     const id = document.getElementById('editSupplierId').value;
@@ -3689,36 +3705,26 @@ window.saveSupplier = async function() {
     const phone = document.getElementById('supPhone').value.trim();
     const address = document.getElementById('supAddress').value.trim();
     const openingBalance = Math.max(0, parseFloat(document.getElementById('supOpeningBalance').value) || 0);
-    if (!name) { alert('Supplier name is required.'); return; }
+    if (!name) { alert('⚠️ Supplier name is required.'); return; }
 
     try {
         if (id) {
-            await updateDoc(doc(db, 'suppliers', id), { name, phone, address, openingBalance, updatedAt: serverTimestamp() });
-            logActivity(`updated supplier: ${name}`);
+            await updateDoc(doc(db, 'suppliers', id), {
+                name, phone, address, openingBalance, updatedAt: serverTimestamp()
+            });
+            showToast('✅ Supplier updated!');
         } else {
             await addDoc(collection(db, 'suppliers'), {
                 pharmacyId: currentUserPharmacyId,
                 name, phone, address, openingBalance,
                 currentBalance: openingBalance,
-                totalPurchases: 0,
-                totalPayments: 0,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
+                totalPurchases: 0, totalPayments: 0,
+                createdAt: serverTimestamp(), updatedAt: serverTimestamp()
             });
-            logActivity(`added supplier: ${name}`);
+            showToast('✅ Supplier added!');
         }
         resetSupplierForm();
-        if (typeof showToast === 'function') showToast('Supplier saved!');
-    } catch (e) { alert('Error saving supplier: ' + e.message); }
-};
-
-window.resetSupplierForm = function() {
-    document.getElementById('editSupplierId').value = '';
-    document.getElementById('supName').value = '';
-    document.getElementById('supPhone').value = '';
-    document.getElementById('supAddress').value = '';
-    document.getElementById('supOpeningBalance').value = '0';
-    document.getElementById('btnCancelSupEdit').style.display = 'none';
+    } catch (e) { alert('Error: ' + e.message); }
 };
 
 window.editSupplier = function(id) {
@@ -3729,268 +3735,371 @@ window.editSupplier = function(id) {
     document.getElementById('supPhone').value = s.phone || '';
     document.getElementById('supAddress').value = s.address || '';
     document.getElementById('supOpeningBalance').value = s.openingBalance || 0;
+    document.getElementById('supFormTitle').innerText = '✏️ Edit Supplier';
+    document.getElementById('btnSaveSupplier').innerText = '💾 Update Supplier';
     document.getElementById('btnCancelSupEdit').style.display = 'inline-block';
+    document.getElementById('supFormTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+
+window.viewSupplierDetails = function(id) {
+    const s = allSuppliers.find(x => x.id === id);
+    if (!s) return;
+    const stats = getSupplierLedgerStats(id);
+    document.getElementById('supModalTitle').innerText = `🏭 ${s.name}`;
+    const purchHtml = stats.purchases.length === 0 ? '<p style="color:var(--text-muted); font-size:13px;">No purchases yet.</p>' :
+        `<table class="data-table"><thead><tr><th>Date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody>` +
+        stats.purchases.map(p => {
+            const cls = p.paymentStatus === 'Paid' ? 'status-paid' : (p.paymentStatus === 'Partial' ? 'status-partial' : 'status-unpaid');
+            return `<tr><td>${p.date}</td><td>${Number(p.totalAmount||0).toFixed(2)}</td><td>${Number(p.amountPaid||0).toFixed(2)}</td><td>${Number(p.outstandingBalance||0).toFixed(2)}</td><td><span class="status-badge ${cls}">${p.paymentStatus}</span></td></tr>`;
+        }).join('') + `</tbody></table>`;
+    const payHtml = stats.payments.length === 0 ? '<p style="color:var(--text-muted); font-size:13px;">No payments yet.</p>' :
+        `<table class="data-table"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Note</th></tr></thead><tbody>` +
+        stats.payments.map(p => `<tr><td>${p.date}</td><td>${p.paymentMethod}</td><td style="color:#059669; font-weight:700;">${Number(p.amount||0).toFixed(2)}</td><td>${p.note||'-'}</td></tr>`).join('') + `</tbody></table>`;
+    document.getElementById('supModalBody').innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px;">
+            <div class="summary-box blue" style="margin:0; padding:12px;"><div class="label">Purchases</div><div class="value" style="font-size:17px;">${stats.totalPurchases.toFixed(2)}</div></div>
+            <div class="summary-box green" style="margin:0; padding:12px;"><div class="label">Total Paid</div><div class="value" style="font-size:17px;">${stats.totalPaid.toFixed(2)}</div></div>
+            <div class="summary-box red" style="margin:0; padding:12px;"><div class="label">Outstanding</div><div class="value" style="font-size:17px;">${stats.currentBalance.toFixed(2)}</div></div>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">📞 ${s.phone || '-'} &nbsp;|&nbsp; 📍 ${s.address || '-'}</p>
+        <h4 style="margin-bottom:8px;">🛒 Purchase History</h4>${purchHtml}
+        <h4 style="margin:16px 0 8px;">💵 Payment History</h4>${payHtml}
+    `;
+    document.getElementById('supplierDetailsModal').classList.add('open');
 };
 
 window.renderSuppliersList = function() {
     const wrap = document.getElementById('suppliersTableWrapper');
     if (!wrap) return;
-    const q = (document.getElementById('searchSupplierInput')?.value || '').toLowerCase();
-    const filter = document.getElementById('filterSupplierStatus')?.value || 'all';
-    const rows = allSuppliers.map(s => ({ ...s, ledger: computeSupplierLedger(s) })).filter(s => {
-        const matchQ = !q || (s.name || '').toLowerCase().includes(q) || (s.phone || '').toLowerCase().includes(q);
-        const matchF = filter === 'all' || (filter === 'debt' ? s.ledger.currentBalance > 0.01 : s.ledger.currentBalance <= 0.01);
-        return matchQ && matchF;
+    const search = (document.getElementById('searchSupplierInput')?.value || '').toLowerCase();
+    const filter = document.getElementById('filterSupplierBalance')?.value || 'all';
+
+    let rows = allSuppliers.map(s => ({ ...s, stats: getSupplierLedgerStats(s.id) })).filter(s => {
+        const matchSearch = (s.name||'').toLowerCase().includes(search) || (s.phone||'').toLowerCase().includes(search);
+        if (!matchSearch) return false;
+        if (filter === 'owing') return s.stats.currentBalance > 0.01;
+        if (filter === 'settled') return s.stats.currentBalance <= 0.01;
+        return true;
     });
-    if (!rows.length) {
-        wrap.innerHTML = '<p style="text-align:center; padding:18px; color:var(--text-muted);">No suppliers found.</p>';
+
+    if (rows.length === 0) {
+        wrap.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;">No suppliers found.</p>';
         return;
     }
-    wrap.innerHTML = `<table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Opening</th><th>Purchases</th><th>Paid</th><th>Balance</th><th>Action</th></tr></thead><tbody>` +
+
+    wrap.innerHTML = `<table class="data-table"><thead><tr><th>Supplier</th><th>Phone</th><th>Purchases</th><th>Paid</th><th>Outstanding</th><th>Action</th></tr></thead><tbody>` +
         rows.map(s => `<tr>
             <td><strong>${s.name}</strong></td>
             <td>${s.phone || '-'}</td>
-            <td>${s.ledger.opening.toFixed(2)}</td>
-            <td>${s.ledger.totalPurchases.toFixed(2)}</td>
-            <td>${s.ledger.totalPayments.toFixed(2)}</td>
-            <td class="${s.ledger.currentBalance > 0.01 ? 'ap-balance-due' : 'ap-balance-ok'}">${s.ledger.currentBalance.toFixed(2)}</td>
-            <td><button class="action-btn btn-edit" onclick="editSupplier('${s.id}')">✏️ Edit</button></td>
+            <td>${s.stats.totalPurchases.toFixed(2)}</td>
+            <td style="color:#059669;">${s.stats.totalPaid.toFixed(2)}</td>
+            <td style="color:${s.stats.currentBalance > 0 ? '#dc2626' : '#059669'}; font-weight:800;">${s.stats.currentBalance.toFixed(2)} ETB</td>
+            <td>
+                <button class="action-btn btn-edit" onclick="viewSupplierDetails('${s.id}')">👁️ View</button>
+                <button class="action-btn btn-edit" onclick="editSupplier('${s.id}')">✏️ Edit</button>
+            </td>
         </tr>`).join('') + `</tbody></table>`;
 };
 
+// Multi-item Purchase Form
 window.addPurchaseLineRow = function() {
-    const container = document.getElementById('purchaseLineRows');
+    const container = document.getElementById('purchaseLinesContainer');
     if (!container) return;
-    const rowId = 'pline_' + Date.now() + Math.floor(Math.random() * 100);
-    container.insertAdjacentHTML('beforeend', `
+    const rowId = 'pline_' + Date.now() + Math.floor(Math.random() * 1000);
+    const html = `
         <div class="purchase-line-row" id="${rowId}">
             <input type="text" class="pl-name" placeholder="Medicine name *">
-            <input type="text" class="pl-batch" placeholder="Batch *">
-            <input type="date" class="pl-expiry" title="Expiry date">
+            <input type="text" class="pl-batch" placeholder="Batch no *">
+            <input type="date" class="pl-expiry" title="Expiry Date">
             <input type="number" class="pl-qty" placeholder="Qty" min="1" value="1" oninput="recalcPurchaseTotals()">
             <input type="number" class="pl-cost" placeholder="Unit Cost" min="0" step="0.01" oninput="recalcPurchaseTotals()">
             <input type="number" class="pl-price" placeholder="Sell Price" min="0" step="0.01">
-            <button type="button" class="btn btn-danger" style="width:auto; margin-top:0; padding:8px 12px;" onclick="document.getElementById('${rowId}').remove(); recalcPurchaseTotals();">×</button>
+            <div class="purchase-line-total pl-total">0.00</div>
+            <button type="button" class="action-btn btn-delete" onclick="document.getElementById('${rowId}').remove(); recalcPurchaseTotals();">×</button>
         </div>
-    `);
+    `;
+    container.insertAdjacentHTML('beforeend', html);
 };
-
-window.onPurchasePaymentTypeChange = function() {
-    const type = document.getElementById('purPaymentType')?.value;
-    const total = calcPurchaseLineSum();
-    const paidInput = document.getElementById('purAmountPaid');
-    if (!paidInput) return;
-    if (type === 'paid') paidInput.value = total.toFixed(2);
-    else if (type === 'unpaid') paidInput.value = '0';
-    recalcPurchaseTotals();
-};
-
-function calcPurchaseLineSum() {
-    let total = 0;
-    document.querySelectorAll('#purchaseLineRows .purchase-line-row').forEach(r => {
-        const q = parseFloat(r.querySelector('.pl-qty')?.value) || 0;
-        const c = parseFloat(r.querySelector('.pl-cost')?.value) || 0;
-        total += q * c;
-    });
-    return total;
-}
 
 window.recalcPurchaseTotals = function() {
-    const total = calcPurchaseLineSum();
-    const paid = Math.max(0, parseFloat(document.getElementById('purAmountPaid')?.value) || 0);
-    const bal = Math.max(0, total - paid);
-    document.getElementById('purSummaryTotal').innerText = `ETB ${total.toFixed(2)}`;
-    document.getElementById('purSummaryPaid').innerText = `ETB ${paid.toFixed(2)}`;
-    document.getElementById('purSummaryBalance').innerText = `ETB ${bal.toFixed(2)}`;
+    let total = 0;
+    document.querySelectorAll('#purchaseLinesContainer .purchase-line-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.pl-qty')?.value) || 0;
+        const cost = parseFloat(row.querySelector('.pl-cost')?.value) || 0;
+        const line = qty * cost;
+        total += line;
+        const tEl = row.querySelector('.pl-total');
+        if (tEl) tEl.innerText = line.toFixed(2);
+    });
+    const paid = parseFloat(document.getElementById('purAmountPaid')?.value) || 0;
+    const outstanding = Math.max(0, total - paid);
+    let status = 'Unpaid', cls = 'status-unpaid';
+    if (total > 0 && paid >= total) { status = 'Paid'; cls = 'status-paid'; }
+    else if (paid > 0 && paid < total) { status = 'Partial'; cls = 'status-partial'; }
+
+    const totEl = document.getElementById('purTotalAmount');
+    if (totEl) totEl.innerText = `${total.toFixed(2)} ETB`;
+    const outEl = document.getElementById('purOutstandingDisplay');
+    if (outEl) outEl.innerHTML = `${outstanding.toFixed(2)} ETB <span class="status-badge ${cls}">${status}</span>`;
+};
+
+window.resetPurchaseForm = function() {
+    const c = document.getElementById('purchaseLinesContainer');
+    if (c) c.innerHTML = '';
+    addPurchaseLineRow();
+    const paid = document.getElementById('purAmountPaid'); if (paid) paid.value = '0';
+    const notes = document.getElementById('purNotes'); if (notes) notes.value = '';
+    recalcPurchaseTotals();
 };
 
 window.saveSupplierPurchase = async function() {
     const branch = requireSpecificBranch('ግዢ ለመመዝገብ');
     if (!branch) return;
-    const supplierId = document.getElementById('purSupplierId').value;
+    const supplierId = document.getElementById('purSupplierSelect').value;
     const date = document.getElementById('purDate').value || new Date().toISOString().split('T')[0];
-    const paymentMethod = document.getElementById('purPaymentMethod').value;
+    const paymentMethod = document.getElementById('purPaymentMethod').value || 'Cash';
     const notes = document.getElementById('purNotes').value.trim();
-    if (!supplierId) { alert('Please select a supplier.'); return; }
-    const supplier = allSuppliers.find(s => s.id === supplierId);
-    const rows = Array.from(document.querySelectorAll('#purchaseLineRows .purchase-line-row'));
-    if (!rows.length) { alert('Add at least one medicine line.'); return; }
+    const amountPaid = parseFloat(document.getElementById('purAmountPaid').value) || 0;
 
-    const items = [];
-    for (const r of rows) {
-        const medicineName = r.querySelector('.pl-name').value.trim();
-        const batch = r.querySelector('.pl-batch').value.trim() || '-';
-        const expiry = r.querySelector('.pl-expiry').value || '-';
-        const quantity = parseInt(r.querySelector('.pl-qty').value, 10) || 0;
-        const unitCost = parseFloat(r.querySelector('.pl-cost').value) || 0;
-        const sellingPrice = parseFloat(r.querySelector('.pl-price').value) || 0;
-        if (!medicineName || quantity <= 0) { alert('Invalid medicine name or quantity.'); return; }
-        items.push({ medicineName, batch, expiry, quantity, unitCost, sellingPrice, lineTotal: quantity * unitCost });
+    if (!supplierId) { alert('⚠️ Please select a supplier.'); return; }
+    const supplier = allSuppliers.find(s => s.id === supplierId);
+    const rows = document.querySelectorAll('#purchaseLinesContainer .purchase-line-row');
+    if (rows.length === 0) { alert('⚠️ Add at least one medicine line.'); return; }
+
+    let items = [], totalAmount = 0;
+    for (const row of rows) {
+        const name = row.querySelector('.pl-name').value.trim();
+        const batch = row.querySelector('.pl-batch').value.trim() || '-';
+        const expiry = row.querySelector('.pl-expiry').value || '-';
+        const qty = parseInt(row.querySelector('.pl-qty').value, 10) || 0;
+        const unitCost = parseFloat(row.querySelector('.pl-cost').value) || 0;
+        const sellingPrice = parseFloat(row.querySelector('.pl-price').value) || 0;
+        if (!name || qty <= 0 || unitCost < 0) { alert('⚠️ Please enter valid medicine name, quantity (>0), and unit cost.'); return; }
+        const lineTotal = qty * unitCost;
+        totalAmount += lineTotal;
+        items.push({ name, batch, expiry, quantity: qty, unitCost, sellingPrice, lineTotal });
     }
 
-    const totalAmount = items.reduce((sum, i) => sum + i.lineTotal, 0);
-    const amountPaid = parseFloat(document.getElementById('purAmountPaid').value) || 0;
-    if (amountPaid < 0 || amountPaid > totalAmount) { alert('Payment must be between 0 and total purchase amount.'); return; }
-    const outstandingBalance = totalAmount - amountPaid;
-    const paymentStatus = outstandingBalance === 0 ? 'paid' : (amountPaid > 0 ? 'partial' : 'unpaid');
+    if (amountPaid < 0 || amountPaid > totalAmount) {
+        alert('⚠️ Amount paid must be between 0 and the total purchase amount.');
+        return;
+    }
+
+    const outstandingBalance = Math.max(0, totalAmount - amountPaid);
+    const paymentStatus = outstandingBalance === 0 ? 'Paid' : (amountPaid > 0 ? 'Partial' : 'Unpaid');
 
     try {
-        const batch = writeBatch(db);
-        const purchaseRef = doc(collection(db, 'purchases'));
-        batch.set(purchaseRef, {
-            pharmacyId: currentUserPharmacyId, supplierId, supplierName: supplier?.name || '',
-            branch, date, items, totalAmount, amountPaid, outstandingBalance,
-            paymentStatus, paymentMethod, notes,
-            createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-        });
+        const batchWriter = writeBatch(db);
+        const savedItems = [];
 
         for (const item of items) {
             const existing = allMedicines.find(m =>
-                (m.name || '').toLowerCase() === item.medicineName.toLowerCase() &&
+                (m.name || '').toLowerCase() === item.name.toLowerCase() &&
                 (m.batch || '-').toLowerCase() === item.batch.toLowerCase() &&
-                m.branch === branch
+                m.branch === branch &&
+                (m.expiry || '-') === item.expiry
             );
+            let medId;
             if (existing) {
-                batch.update(doc(db, 'medicines', existing.id), {
+                medId = existing.id;
+                batchWriter.update(doc(db, 'medicines', existing.id), {
                     quantity: increment(item.quantity),
                     cost: item.unitCost,
                     price: item.sellingPrice > 0 ? item.sellingPrice : existing.price,
-                    expiry: item.expiry !== '-' ? item.expiry : existing.expiry,
                     supplier: supplier?.name || existing.supplier
                 });
             } else {
                 const newMedRef = doc(collection(db, 'medicines'));
-                batch.set(newMedRef, {
-                    pharmacyId: currentUserPharmacyId, type: 'medicine', category: 'Uncategorized', subcategory: '',
-                    name: item.medicineName, batch: item.batch, expiry: item.expiry,
-                    supplier: supplier?.name || '-', cost: item.unitCost, price: item.sellingPrice,
-                    quantity: item.quantity, branch, createdAt: serverTimestamp()
+                medId = newMedRef.id;
+                batchWriter.set(newMedRef, {
+                    pharmacyId: currentUserPharmacyId, branch,
+                    type: 'medicine', category: 'General', subcategory: '',
+                    name: item.name, batch: item.batch, expiry: item.expiry,
+                    supplier: supplier?.name || '-',
+                    cost: item.unitCost, price: item.sellingPrice || item.unitCost,
+                    quantity: item.quantity, createdAt: serverTimestamp()
                 });
             }
-            const phRef = doc(collection(db, 'purchaseHistory'));
-            batch.set(phRef, {
-                pharmacyId: currentUserPharmacyId, purchaseId: purchaseRef.id,
-                name: item.medicineName, batch: item.batch, branch,
-                supplier: supplier?.name || '-', addedQty: item.quantity,
-                cost: item.unitCost, price: item.sellingPrice, date,
-                type: 'Supplier Purchase', createdAt: serverTimestamp()
+            savedItems.push({ ...item, medicineId: medId });
+
+            const histRef = doc(collection(db, 'purchaseHistory'));
+            batchWriter.set(histRef, {
+                pharmacyId: currentUserPharmacyId, branch, medicineId: medId,
+                name: item.name, batch: item.batch, expiry: item.expiry,
+                supplier: supplier?.name || '-', supplierId,
+                addedQty: item.quantity, cost: item.unitCost, price: item.sellingPrice || item.unitCost,
+                date, createdAt: serverTimestamp(), type: 'Supplier Purchase'
             });
         }
 
-        await batch.commit();
-        logActivity(`saved supplier purchase (${items.length} items, Total: ${totalAmount.toFixed(2)} ETB)`);
-        document.getElementById('purchaseLineRows').innerHTML = '';
-        document.getElementById('purNotes').value = '';
-        document.getElementById('purAmountPaid').value = '0';
-        recalcPurchaseTotals();
-        alert('✅ Purchase saved and stock updated immediately!');
+        const purchaseRef = doc(collection(db, 'purchases'));
+        batchWriter.set(purchaseRef, {
+            pharmacyId: currentUserPharmacyId, supplierId, supplierName: supplier?.name || '-',
+            branch, date, items: savedItems, totalAmount,
+            initialPaidAmount: amountPaid, amountPaid, outstandingBalance,
+            paymentStatus, paymentMethod: amountPaid > 0 ? paymentMethod : 'None',
+            notes, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+        });
+
+        await batchWriter.commit();
+        logActivity(`recorded supplier purchase from ${supplier?.name} (${totalAmount.toFixed(2)} ETB, ${paymentStatus})`);
+        showToast('✅ Purchase saved & stock updated immediately!');
+        resetPurchaseForm();
     } catch (e) { alert('Error saving purchase: ' + e.message); }
 };
 
-window.onSpSupplierChange = function() {
-    const id = document.getElementById('spSupplierId')?.value;
-    const el = document.getElementById('spCurrentBalance');
-    if (!el) return;
-    const sup = allSuppliers.find(s => s.id === id);
-    el.value = sup ? `ETB ${computeSupplierLedger(sup).currentBalance.toFixed(2)}` : 'ETB 0.00';
+// Supplier Payments with FIFO Allocation
+window.onPaySupplierChange = function() {
+    const id = document.getElementById('paySupplierSelect')?.value;
+    const info = document.getElementById('paySupplierBalanceInfo');
+    if (!info) return;
+    if (!id) { info.innerText = ''; return; }
+    const stats = getSupplierLedgerStats(id);
+    info.innerText = `Current Outstanding Balance: ${stats.currentBalance.toFixed(2)} ETB`;
 };
 
 window.saveSupplierPayment = async function() {
-    const supplierId = document.getElementById('spSupplierId').value;
-    const date = document.getElementById('spDate').value || new Date().toISOString().split('T')[0];
-    const amount = parseFloat(document.getElementById('spAmount').value);
-    const paymentMethod = document.getElementById('spMethod').value;
-    const note = document.getElementById('spNote').value.trim();
-    if (!supplierId || isNaN(amount) || amount <= 0) { alert('Select supplier and enter a valid payment amount.'); return; }
+    const supplierId = document.getElementById('paySupplierSelect').value;
+    const date = document.getElementById('paySupplierDate').value || new Date().toISOString().split('T')[0];
+    const amount = parseFloat(document.getElementById('paySupplierAmount').value) || 0;
+    const paymentMethod = document.getElementById('paySupplierMethod').value || 'Cash';
+    const note = document.getElementById('paySupplierNote').value.trim();
+
+    if (!supplierId || amount <= 0) { alert('⚠️ Select a supplier and enter a valid payment amount (> 0).'); return; }
     const supplier = allSuppliers.find(s => s.id === supplierId);
 
-    // FIFO allocation to oldest outstanding purchases
-    const unpaid = allPurchases
-        .filter(p => p.supplierId === supplierId && (Number(p.outstandingBalance) || 0) > 0.01)
+    // FIFO allocation across oldest unpaid/partial purchases
+    let remaining = amount;
+    const openPurchases = allPurchases
+        .filter(p => p.supplierId === supplierId && Number(p.outstandingBalance || 0) > 0.009)
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
-    let remaining = amount;
     const allocations = [];
-    const batch = writeBatch(db);
-    for (const p of unpaid) {
+    const batchWriter = writeBatch(db);
+
+    for (const p of openPurchases) {
         if (remaining <= 0) break;
-        const due = Number(p.outstandingBalance) || 0;
-        const alloc = Math.min(remaining, due);
-        const newBal = due - alloc;
-        const newStatus = newBal <= 0.01 ? 'paid' : 'partial';
-        batch.update(doc(db, 'purchases', p.id), {
-            outstandingBalance: Math.max(0, newBal),
-            paymentStatus: newStatus,
-            updatedAt: serverTimestamp()
+        const due = Number(p.outstandingBalance || 0);
+        const apply = Math.min(due, remaining);
+        const newPaid = Number(p.amountPaid || 0) + apply;
+        const newOut = Math.max(0, Number(p.totalAmount || 0) - newPaid);
+        const newStatus = newOut <= 0.009 ? 'Paid' : 'Partial';
+        batchWriter.update(doc(db, 'purchases', p.id), {
+            amountPaid: newPaid, outstandingBalance: newOut,
+            paymentStatus: newStatus, updatedAt: serverTimestamp()
         });
-        allocations.push({ purchaseId: p.id, purchaseDate: p.date || '', allocatedAmount: alloc });
-        remaining -= alloc;
+        allocations.push({ purchaseId: p.id, purchaseDate: p.date, amountApplied: apply });
+        remaining -= apply;
     }
 
-    const spRef = doc(collection(db, 'supplierPayments'));
-    batch.set(spRef, {
-        pharmacyId: currentUserPharmacyId, supplierId, supplierName: supplier?.name || '',
-        branch: getSelectedBranch(), date, amount, paymentMethod, note, allocations,
-        createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    const payRef = doc(collection(db, 'supplierPayments'));
+    batchWriter.set(payRef, {
+        pharmacyId: currentUserPharmacyId, supplierId, supplierName: supplier?.name || '-',
+        date, amount, paymentMethod, note, allocations, createdAt: serverTimestamp()
     });
 
     try {
-        await batch.commit();
-        logActivity(`recorded supplier payment of ${amount.toFixed(2)} ETB to ${supplier?.name || supplierId}`);
-        document.getElementById('spAmount').value = '';
-        document.getElementById('spNote').value = '';
-        onSpSupplierChange();
-        alert('✅ Supplier payment recorded (FIFO allocated)!');
-    } catch (e) { alert('Error: ' + e.message); }
+        await batchWriter.commit();
+        logActivity(`paid ${amount.toFixed(2)} ETB to supplier ${supplier?.name} (${paymentMethod})`);
+        showToast('✅ Supplier payment recorded (FIFO allocated)!');
+        document.getElementById('paySupplierAmount').value = '';
+        document.getElementById('paySupplierNote').value = '';
+        onPaySupplierChange();
+    } catch (e) { alert('Error recording payment: ' + e.message); }
 };
 
 window.renderSupplierPaymentsHistory = function() {
-    const wrap = document.getElementById('supplierPaymentsHistoryWrapper');
+    const wrap = document.getElementById('supplierPaymentsTableWrapper');
     if (!wrap) return;
-    if (!allSupplierPayments.length) {
-        wrap.innerHTML = '<p style="text-align:center; padding:16px; color:var(--text-muted);">No supplier payments yet.</p>';
+    if (allSupplierPayments.length === 0) {
+        wrap.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;">No supplier payments recorded yet.</p>';
         return;
     }
-    wrap.innerHTML = `<table class="data-table"><thead><tr><th>Date</th><th>Supplier</th><th>Method</th><th>Amount</th><th>Note</th></tr></thead><tbody>` +
-        allSupplierPayments.map(p => `<tr><td>${p.date || '-'}</td><td><strong>${p.supplierName || '-'}</strong></td><td>${p.paymentMethod || '-'}</td><td style="color:#059669; font-weight:700;">${(Number(p.amount) || 0).toFixed(2)}</td><td>${p.note || '-'}</td></tr>`).join('') +
-        `</tbody></table>`;
+    wrap.innerHTML = `<table class="data-table"><thead><tr><th>Date</th><th>Supplier</th><th>Method</th><th>Amount</th><th>Allocated To</th><th>Note</th></tr></thead><tbody>` +
+        allSupplierPayments.map(p => {
+            const allocTxt = (p.allocations || []).map(a => `${a.purchaseDate}: ${Number(a.amountApplied).toFixed(2)}`).join('<br>') || 'Opening/General';
+            return `<tr><td>${p.date}</td><td><strong>${p.supplierName}</strong></td><td>${p.paymentMethod}</td><td style="color:#059669; font-weight:800;">${Number(p.amount||0).toFixed(2)} ETB</td><td style="font-size:11px;">${allocTxt}</td><td>${p.note||'-'}</td></tr>`;
+        }).join('') + `</tbody></table>`;
 };
 
 window.renderSupplierDashboard = function() {
-    const supFilter = document.getElementById('apDashSupplierFilter')?.value || 'all';
-    const start = document.getElementById('apDashStartDate')?.value;
-    const end = document.getElementById('apDashEndDate')?.value;
+    const supFilter = document.getElementById('supDashSupplierFilter')?.value || 'all';
+    const startDate = document.getElementById('supDashStartDate')?.value || '';
+    const endDate = document.getElementById('supDashEndDate')?.value || '';
 
-    const filteredPurchases = allPurchases.filter(p => {
-        if (supFilter !== 'all' && p.supplierId !== supFilter) return false;
-        if (start && p.date < start) return false;
-        if (end && p.date > end) return false;
-        return true;
-    });
-    const filteredPayments = allSupplierPayments.filter(p => {
-        if (supFilter !== 'all' && p.supplierId !== supFilter) return false;
-        if (start && p.date < start) return false;
-        if (end && p.date > end) return false;
-        return true;
-    });
+    const filtPurch = allPurchases.filter(p =>
+        (supFilter === 'all' || p.supplierId === supFilter) &&
+        (!startDate || p.date >= startDate) &&
+        (!endDate || p.date <= endDate)
+    );
+    const filtPay = allSupplierPayments.filter(p =>
+        (supFilter === 'all' || p.supplierId === supFilter) &&
+        (!startDate || p.date >= startDate) &&
+        (!endDate || p.date <= endDate)
+    );
 
-    const totalPur = filteredPurchases.reduce((s, p) => s + (Number(p.totalAmount) || 0), 0);
-    const totalPaid = filteredPurchases.reduce((s, p) => s + (Number(p.amountPaid) || 0), 0) + filteredPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const debtSuppliers = allSuppliers.map(s => ({ ...s, ledger: computeSupplierLedger(s) })).filter(s => s.ledger.currentBalance > 0.01);
-    const totalDebt = debtSuppliers.reduce((s, x) => s + x.ledger.currentBalance, 0);
+    const totalPurchases = filtPurch.reduce((s, p) => s + Number(p.totalAmount || 0), 0);
+    const totalPaidAtPurchase = filtPurch.reduce((s, p) => s + Number(p.initialPaidAmount ?? p.amountPaid ?? 0), 0);
+    const totalPaidLater = filtPay.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const totalPaid = totalPaidAtPurchase + totalPaidLater;
+    const totalDebt = allSuppliers
+        .filter(s => supFilter === 'all' || s.id === supFilter)
+        .reduce((sum, s) => sum + getSupplierLedgerStats(s.id).currentBalance, 0);
+    const owingCount = allSuppliers.filter(s => getSupplierLedgerStats(s.id).currentBalance > 0.01).length;
 
-    const elP = document.getElementById('apTotalPurchases'); if (elP) elP.innerText = `ETB ${totalPur.toFixed(2)}`;
-    const elPd = document.getElementById('apTotalPaid'); if (elPd) elPd.innerText = `ETB ${totalPaid.toFixed(2)}`;
-    const elD = document.getElementById('apTotalDebt'); if (elD) elD.innerText = `ETB ${totalDebt.toFixed(2)}`;
-    const elC = document.getElementById('apSuppliersWithDebt'); if (elC) elC.innerText = String(debtSuppliers.length);
+    const k1 = document.getElementById('supKpiTotalPurchases'); if (k1) k1.innerText = `${totalPurchases.toFixed(2)} ETB`;
+    const k2 = document.getElementById('supKpiTotalPaid'); if (k2) k2.innerText = `${totalPaid.toFixed(2)} ETB`;
+    const k3 = document.getElementById('supKpiTotalDebt'); if (k3) k3.innerText = `${totalDebt.toFixed(2)} ETB`;
+    const k4 = document.getElementById('supKpiOwingCount'); if (k4) k4.innerText = `${owingCount}`;
+
+    const balEl = document.getElementById('supDashBalancesTable');
+    if (balEl) {
+        const owing = allSuppliers.map(s => ({ ...s, bal: getSupplierLedgerStats(s.id).currentBalance }))
+            .filter(s => s.bal > 0.01).sort((a, b) => b.bal - a.bal);
+        balEl.innerHTML = owing.length === 0 ? '<p style="color:var(--text-muted); font-size:13px;">No outstanding balances 🎉</p>' :
+            `<table class="data-table"><thead><tr><th>Supplier</th><th>Balance</th></tr></thead><tbody>` +
+            owing.map(s => `<tr><td><strong>${s.name}</strong></td><td style="color:#dc2626; font-weight:800;">${s.bal.toFixed(2)} ETB</td></tr>`).join('') + `</tbody></table>`;
+    }
+
+    const recPayEl = document.getElementById('supDashRecentPayments');
+    if (recPayEl) {
+        const recent = filtPay.slice(0, 5);
+        recPayEl.innerHTML = recent.length === 0 ? '<p style="color:var(--text-muted); font-size:13px;">No recent payments.</p>' :
+            `<table class="data-table"><thead><tr><th>Date</th><th>Supplier</th><th>Amount</th></tr></thead><tbody>` +
+            recent.map(p => `<tr><td>${p.date}</td><td>${p.supplierName}</td><td style="color:#059669; font-weight:700;">${Number(p.amount||0).toFixed(2)}</td></tr>`).join('') + `</tbody></table>`;
+    }
+
+    const recPurEl = document.getElementById('supDashRecentPurchases');
+    if (recPurEl) {
+        const recent = filtPurch.slice(0, 5);
+        recPurEl.innerHTML = recent.length === 0 ? '<p style="color:var(--text-muted); font-size:13px;">No recent purchases.</p>' :
+            `<table class="data-table"><thead><tr><th>Date</th><th>Supplier</th><th>Total</th><th>Status</th></tr></thead><tbody>` +
+            recent.map(p => {
+                const cls = p.paymentStatus === 'Paid' ? 'status-paid' : (p.paymentStatus === 'Partial' ? 'status-partial' : 'status-unpaid');
+                return `<tr><td>${p.date}</td><td>${p.supplierName}</td><td>${Number(p.totalAmount||0).toFixed(2)}</td><td><span class="status-badge ${cls}">${p.paymentStatus}</span></td></tr>`;
+            }).join('') + `</tbody></table>`;
+    }
+
+    const unpEl = document.getElementById('supDashUnpaidPurchases');
+    if (unpEl) {
+        const unpaid = filtPurch.filter(p => Number(p.outstandingBalance || 0) > 0.01).slice(0, 8);
+        unpEl.innerHTML = unpaid.length === 0 ? '<p style="color:var(--text-muted); font-size:13px;">All purchases settled 🎉</p>' :
+            `<table class="data-table"><thead><tr><th>Date</th><th>Supplier</th><th>Due</th><th>Status</th></tr></thead><tbody>` +
+            unpaid.map(p => {
+                const cls = p.paymentStatus === 'Partial' ? 'status-partial' : 'status-unpaid';
+                return `<tr><td>${p.date}</td><td>${p.supplierName}</td><td style="color:#dc2626; font-weight:700;">${Number(p.outstandingBalance||0).toFixed(2)}</td><td><span class="status-badge ${cls}">${p.paymentStatus}</span></td></tr>`;
+            }).join('') + `</tbody></table>`;
+    }
 };
 
-// Expiry guard helper (prevents selling expired stock in POS)
-window.isMedicineExpired = function(med) {
-    if (!med || !med.expiry || med.expiry === '-') return false;
-    const exp = new Date(med.expiry);
-    if (isNaN(exp.getTime())) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return exp < today;
+// Initialize dates & listener hook inside existing setupRealtimeListeners
+const _origSetupRealtime = setupRealtimeListeners;
+setupRealtimeListeners = function() {
+    _origSetupRealtime();
+    setupSupplierListeners();
+    const today = new Date().toISOString().split('T')[0];
+    const pd = document.getElementById('purDate'); if (pd && !pd.value) pd.value = today;
+    const payd = document.getElementById('paySupplierDate'); if (payd && !payd.value) payd.value = today;
+    const plc = document.getElementById('purchaseLinesContainer');
+    if (plc && plc.children.length === 0) addPurchaseLineRow();
 };
