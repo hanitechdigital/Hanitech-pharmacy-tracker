@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSamePharmacy(pharmacyId) {
+      return isSignedIn() && getUserData().pharmacyId == pharmacyId;
+    }
+
+    function isOwnerOrManager() {
+      let role = getUserData().role;
+      return role == 'owner' || role == 'manager';
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSamePharmacy(resource.data.pharmacyId));
+      allow create: if isSignedIn() && (request.auth.uid == userId || (isOwnerOrManager() && isSamePharmacy(request.resource.data.pharmacyId)));
+      allow update, delete: if isSignedIn() && isOwnerOrManager() && isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /pharmacies/{pharmacyId} {
+      allow read: if isSamePharmacy(pharmacyId);
+      allow write: if isSamePharmacy(pharmacyId) && isOwnerOrManager();
+
+      match /settings/{settingId} {
+        allow read: if isSamePharmacy(pharmacyId);
+        allow write: if isSamePharmacy(pharmacyId) && isOwnerOrManager();
+      }
+
+      match /activities/{activityId} {
+        allow read, create: if isSamePharmacy(pharmacyId);
+        allow update, delete: if isSamePharmacy(pharmacyId) && isOwnerOrManager();
+      }
+    }
+
+    match /settings/support {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /medicines/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /categories/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /subcategories/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /expenseCategories/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /branches/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /customers/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /sales/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /quickSales/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /expenses/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /fixedExpenses/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /creditPayments/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    match /purchaseHistory/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId);
+      allow update, delete: if isSamePharmacy(resource.data.pharmacyId);
+    }
+
+    // NEW: Supplier Credit & Accounts Payable collections
+    match /suppliers/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0;
+      allow update: if isSamePharmacy(resource.data.pharmacyId)
+        && isSamePharmacy(request.resource.data.pharmacyId);
+      allow delete: if isSamePharmacy(resource.data.pharmacyId) && isOwnerOrManager();
+    }
+
+    match /purchases/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId)
+        && request.resource.data.supplierId is string
+        && request.resource.data.totalAmount >= 0
+        && request.resource.data.amountPaid >= 0
+        && request.resource.data.amountPaid <= request.resource.data.totalAmount;
+      allow update: if isSamePharmacy(resource.data.pharmacyId)
+        && isSamePharmacy(request.resource.data.pharmacyId);
+      allow delete: if isSamePharmacy(resource.data.pharmacyId) && isOwnerOrManager();
+    }
+
+    match /supplierPayments/{docId} {
+      allow read: if isSamePharmacy(resource.data.pharmacyId);
+      allow create: if isSamePharmacy(request.resource.data.pharmacyId)
+        && request.resource.data.supplierId is string
+        && request.resource.data.amount > 0;
+      allow update: if isSamePharmacy(resource.data.pharmacyId)
+        && isSamePharmacy(request.resource.data.pharmacyId);
+      allow delete: if isSamePharmacy(resource.data.pharmacyId) && isOwnerOrManager();
+    }
+  }
+}
